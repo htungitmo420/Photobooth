@@ -1,3 +1,5 @@
+import { saveMediaFileToDevice, type SaveMediaOutcome } from './lib/saveMedia'
+
 export const MOTION_BURST_DURATION_MS = 1600
 export const MOTION_BURST_FPS = 15
 export const MOTION_BURST_INTERVAL_MS = 66
@@ -42,12 +44,14 @@ export function revokeMotionClip(clip: MotionClip | null) {
   if (clip.posterUrl.startsWith('blob:')) URL.revokeObjectURL(clip.posterUrl)
 }
 
-export function downloadMotionBlob(blob: Blob, extension: 'mp4' | 'webm') {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `moving-strip-${Date.now()}.${extension}`
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+export async function downloadMotionBlob(
+  blob: Blob,
+  extension: 'mp4' | 'webm',
+): Promise<SaveMediaOutcome> {
+  const mimeType = extension === 'mp4' ? 'video/mp4' : 'video/webm'
+  const file = new File([blob], `moving-strip-${Date.now()}.${extension}`, {
+    type: mimeType,
+    lastModified: Date.now(),
+  })
+  return saveMediaFileToDevice(file)
 }

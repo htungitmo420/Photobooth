@@ -26,7 +26,6 @@ import type { RemoteBackground } from '../lib/backgrounds'
 import { COLLAGE_BACKGROUNDS, padFrame } from '../lib/boothUtils'
 import type { LocalBackground } from '../lib/localBackgrounds'
 import {
-  downloadMotionBlob,
   extensionForVideoMime,
   type MotionClip,
 } from '../motionCapture'
@@ -108,6 +107,7 @@ interface EditorScreenProps {
   onSelectFormat: (format: 'png' | 'jpeg') => void
   onPublishGallery: () => void
   onExportPhoto: () => void
+  onDownloadMotion: () => void
 }
 
 export function EditorScreen({
@@ -174,6 +174,7 @@ export function EditorScreen({
   onSelectFormat,
   onPublishGallery,
   onExportPhoto,
+  onDownloadMotion,
 }: EditorScreenProps) {
   const { locale, messages } = useLocale()
   const frameInputRef = useRef<HTMLInputElement>(null)
@@ -497,11 +498,7 @@ export function EditorScreen({
               <div>
                 <button
                   type="button"
-                  onClick={() =>
-                    downloadMotionBlob(
-                      motionClip.videoBlob!,
-                      extensionForVideoMime(motionClip.videoMimeType ?? motionClip.videoBlob!.type),
-                    )}
+                  onClick={onDownloadMotion}
                 >
                   <Download size={15} aria-hidden="true" />{' '}
                   {extensionForVideoMime(motionClip.videoMimeType ?? motionClip.videoBlob.type).toUpperCase()}

@@ -1,17 +1,26 @@
-import { ChevronLeft, ChevronRight, Copy, Download, Eye, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Download, Eye, RotateCcw, Share, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { CollageSettings } from '../collage'
 import type { GalleryShare } from '../galleryPublish'
 import { useLocale } from '../i18n/useLocale'
 import { formatShareHost, padFrame } from '../lib/boothUtils'
 import {
-  downloadMotionBlob,
-  extensionForVideoMime,
+  shareMediaFileImmediately,
+  triggerBrowserDownload,
+} from '../lib/saveMedia'
+import {
   type MotionClip,
 } from '../motionCapture'
 import type { BoothSession, CapturedPhoto } from '../types'
 import { CollagePreview } from './CollagePreview'
 import { StripPreview } from './StripPreview'
+import { ViewfinderBrackets } from './Topbar'
+
+export interface ManualSaveState {
+  file: File
+  previewUrl: string
+  canRetryShare?: boolean
+}
 
 export function ZoomPreviewModal({
   session,
@@ -128,9 +137,11 @@ export function PhotoReviewModal({
 
 export function MotionPreviewModal({
   motionClip,
+  onDownloadMotion,
   onClose,
 }: {
   motionClip: MotionClip
+  onDownloadMotion: () => void
   onClose: () => void
 }) {
   const { messages } = useLocale()
@@ -161,17 +172,118 @@ export function MotionPreviewModal({
         </div>
         <div className="motion-review-actions">
           {motionClip.videoBlob && (
-            <button
-              type="button"
-              onClick={() =>
-                downloadMotionBlob(
-                  motionClip.videoBlob!,
-                  extensionForVideoMime(motionClip.videoMimeType ?? motionClip.videoBlob!.type),
-                )}
-            >
+            <button type="button" onClick={onDownloadMotion}>
               <Download size={16} aria-hidden="true" /> {messages.modals.downloadVideo}
             </button>
           )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function SaveMediaModal({
+  item,
+  onShared,
+  onClose,
+}: {
+  item: ManualSaveState
+  onShared?: () => void
+  onClose: () => void
+}) {
+  const { messages } = useLocale()
+  const isVideo = item.file.type.startsWith('video/')
+
+  const handleShareClick = () => {
+    void shareMediaFileImmediately(item.file).then((result) => {
+      if (result === 'shared') {
+        onShared?.()
+        onClose()
+      }
+    })
+  }
+
+  return (
+    <div
+      className="save-media-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="save-media-title"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div className="save-media-card">
+        <div className="save-media-head">
+          <div>
+            <p className="eyebrow">{messages.modals.saveMediaTag}</p>
+            <h2 id="save-media-title">{messages.modals.saveMediaTitle}</h2>
+          </div>
+          <button
+            type="button"
+            className="save-media-close"
+            autoFocus
+            onClick={onClose}
+            aria-label={messages.modals.saveMediaCloseAria}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="save-media-frame">
+          <ViewfinderBrackets />
+          {isVideo ? (
+            <video
+              src={item.previewUrl}
+              autoPlay
+              loop
+              muted
+              playsInline
+              controls
+            />
+          ) : (
+            <img src={item.previewUrl} alt={item.file.name} />
+          )}
+        </div>
+
+        <p className="save-media-hint">
+          {isVideo ? (
+            messages.modals.saveMediaVideoHint
+          ) : (
+            <>
+              {messages.modals.saveMediaHintBeforeIos}{' '}
+              <strong>{messages.modals.saveMediaIosAction}</strong>{' '}
+              {messages.modals.saveMediaHintBetween}{' '}
+              <strong>{messages.modals.saveMediaAndroidAction}</strong>{' '}
+              {messages.modals.saveMediaHintAfterAndroid}{' '}
+              <strong>{messages.modals.saveMediaPhotosApp}</strong>.
+            </>
+          )}
+        </p>
+
+        <div className="save-media-actions">
+          {item.canRetryShare && (
+            <button type="button" className="primary-button" onClick={handleShareClick}>
+              <Share size={17} aria-hidden="true" />
+              <span>{messages.modals.saveMediaRetryShare}</span>
+            </button>
+          )}
+          {!item.canRetryShare && isVideo && (
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                triggerBrowserDownload(item.file)
+                onClose()
+              }}
+            >
+              <Download size={17} aria-hidden="true" />
+              <span>{messages.modals.saveMediaDownloadFallback}</span>
+            </button>
+          )}
+          <button type="button" className="save-media-secondary" onClick={onClose}>
+            {messages.modals.saveMediaClose}
+          </button>
         </div>
       </div>
     </div>

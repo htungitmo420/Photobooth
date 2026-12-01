@@ -55,6 +55,9 @@ export interface BoothMessages {
     panelTitle: string
     panelDesc: string
     layoutGroupAria: string
+    changeLayoutAction: string
+    layoutSheetTitle: string
+    closeLayoutSheetAria: string
     captureModeLabel: string
     captureModeAria: string
     photoOnlyTitle: string
@@ -258,6 +261,19 @@ export interface BoothMessages {
     shareInstructionsBeforeHost: string
     shareInstructionsAfterHost: string
     openLiveGallery: string
+    saveMediaTag: string
+    saveMediaTitle: string
+    saveMediaCloseAria: string
+    saveMediaHintBeforeIos: string
+    saveMediaIosAction: string
+    saveMediaHintBetween: string
+    saveMediaAndroidAction: string
+    saveMediaHintAfterAndroid: string
+    saveMediaPhotosApp: string
+    saveMediaVideoHint: string
+    saveMediaRetryShare: string
+    saveMediaDownloadFallback: string
+    saveMediaClose: string
   }
   notices: {
     tabHiddenPaused: string
@@ -279,6 +295,10 @@ export interface BoothMessages {
     saveLocalBgFailed: string
     removedLocalBg: string
     exportedPhoto: string
+    exportedVideo: string
+    sharedToPhotos: string
+    sharedVideoToPhotos: string
+    manualSaveNotice: string
     exportFailed: string
     notEnoughGalleryPhotos: string
     uploadingGallery: string

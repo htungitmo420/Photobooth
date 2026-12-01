@@ -14,7 +14,9 @@ import {
   GalleryShareModal,
   MotionPreviewModal,
   PhotoReviewModal,
+  SaveMediaModal,
   ZoomPreviewModal,
+  type ManualSaveState,
 } from './components/BoothModals'
 import { CaptureScreen } from './components/CaptureScreen'
 import { EditorScreen } from './components/EditorScreen'
@@ -38,10 +40,13 @@ import {
   wait,
 } from './lib/boothUtils'
 import type { LocalBackground } from './lib/localBackgrounds'
+import type { SaveMediaOutcome } from './lib/saveMedia'
 import {
   MOTION_BURST_DURATION_MS,
   MOTION_BURST_INTERVAL_MS,
   MOTION_BURST_MAX_FRAMES,
+  downloadMotionBlob,
+  extensionForVideoMime,
   revokeMotionClip,
   type MotionClip,
 } from './motionCapture'
@@ -108,6 +113,7 @@ function PhotoboothApp() {
   const [publishingGallery, setPublishingGallery] = useState(false)
   const [galleryShare, setGalleryShare] = useState<(GalleryShare & { qrDataUrl: string }) | null>(null)
   const [galleryShareOpen, setGalleryShareOpen] = useState(false)
+  const [manualSave, setManualSave] = useState<ManualSaveState | null>(null)
   const cancelRef = useRef(0)
   const pausedRef = useRef(false)
   const motionClipRef = useRef<MotionClip | null>(null)
@@ -149,23 +155,31 @@ function PhotoboothApp() {
   useEffect(() => () => revokeMotionClip(motionClip), [motionClip])
 
   useEffect(() => {
+    const url = manualSave?.previewUrl
+    return () => {
+      if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
+    }
+  }, [manualSave])
+
+  useEffect(() => {
     setGalleryShare(null)
     setGalleryShareOpen(false)
   }, [caption, collageSettings.message, filter, frame.id, photos, stickers])
 
   useEffect(() => {
-    if (!previewOpen && photoPreviewIndex === null && !motionPreviewOpen && !galleryShareOpen) return
+    if (!previewOpen && photoPreviewIndex === null && !motionPreviewOpen && !galleryShareOpen && !manualSave) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPreviewOpen(false)
         setPhotoPreviewIndex(null)
         setMotionPreviewOpen(false)
         setGalleryShareOpen(false)
+        setManualSave(null)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [galleryShareOpen, motionPreviewOpen, photoPreviewIndex, previewOpen])
+  }, [galleryShareOpen, manualSave, motionPreviewOpen, photoPreviewIndex, previewOpen])
 
   useEffect(() => {
     const onVisibility = () => {
@@ -493,6 +507,7 @@ function PhotoboothApp() {
     setPhotoPreviewIndex(null)
     setGalleryShare(null)
     setGalleryShareOpen(false)
+    setManualSave(null)
     setStep('setup')
   }
 
@@ -631,17 +646,49 @@ function PhotoboothApp() {
     setCollageSettings((current) => current.backgroundImageUrl === item.url ? { ...current, backgroundImageUrl: undefined } : current)
   }
 
+  const applySaveOutcome = (outcome: SaveMediaOutcome, kind: 'image' | 'video') => {
+    if (outcome.status === 'manual' && outcome.previewUrl) {
+      setManualSave({
+        file: outcome.file,
+        previewUrl: outcome.previewUrl,
+        canRetryShare: outcome.canRetryShare,
+      })
+      setNotice(messages.notices.manualSaveNotice)
+      return
+    }
+    if (outcome.status === 'shared') {
+      setNotice(kind === 'video' ? messages.notices.sharedVideoToPhotos : messages.notices.sharedToPhotos)
+      return
+    }
+    if (outcome.status === 'downloaded') {
+      setNotice(kind === 'video' ? messages.notices.exportedVideo : messages.notices.exportedPhoto)
+    }
+  }
+
   const exportPhoto = async () => {
     setExporting(true)
     setNotice(null)
     try {
-      if (editorPanelTab === 'background') await downloadCollage(session, collageSettings, format)
-      else await downloadStrip(session, format)
-      setNotice(messages.notices.exportedPhoto)
+      const outcome = editorPanelTab === 'background'
+        ? await downloadCollage(session, collageSettings, format)
+        : await downloadStrip(session, format)
+      applySaveOutcome(outcome, 'image')
     } catch (error) {
       setNotice(error instanceof Error ? localizeBoothError(error.message, locale) : messages.notices.exportFailed)
     } finally {
       setExporting(false)
+    }
+  }
+
+  const exportMotionVideo = async () => {
+    if (!motionClip?.videoBlob) return
+    setNotice(null)
+    try {
+      const extension = extensionForVideoMime(motionClip.videoMimeType ?? motionClip.videoBlob.type)
+      const outcome = await downloadMotionBlob(motionClip.videoBlob, extension)
+      applySaveOutcome(outcome, 'video')
+    } catch (error) {
+      setNotice(error instanceof Error ? localizeBoothError(error.message, locale) : messages.notices.exportFailed)
     }
   }
 
@@ -827,6 +874,7 @@ function PhotoboothApp() {
             onSelectFormat={setFormat}
             onPublishGallery={() => void publishLiveGallery()}
             onExportPhoto={() => void exportPhoto()}
+            onDownloadMotion={() => void exportMotionVideo()}
           />
         )}
       </main>
@@ -853,6 +901,7 @@ function PhotoboothApp() {
       {motionPreviewOpen && motionClip && (
         <MotionPreviewModal
           motionClip={motionClip}
+          onDownloadMotion={() => void exportMotionVideo()}
           onClose={() => setMotionPreviewOpen(false)}
         />
       )}
@@ -862,6 +911,19 @@ function PhotoboothApp() {
           galleryShare={galleryShare}
           onCopyCode={() => void copyGalleryCode()}
           onClose={() => setGalleryShareOpen(false)}
+        />
+      )}
+
+      {manualSave && (
+        <SaveMediaModal
+          item={manualSave}
+          onShared={() =>
+            setNotice(
+              manualSave.file.type.startsWith('video/')
+                ? messages.notices.sharedVideoToPhotos
+                : messages.notices.sharedToPhotos,
+            )}
+          onClose={() => setManualSave(null)}
         />
       )}
     </div>

@@ -310,6 +310,17 @@
   line-height: 1.4;
 }
 
+.layout-picker-trigger {
+  display: none;
+}
+.layout-picker-sheet,
+.layout-picker-sheet__card {
+  display: contents;
+}
+.layout-picker-sheet__head {
+  display: none;
+}
+
 .layout-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

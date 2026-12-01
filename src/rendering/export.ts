@@ -1,4 +1,5 @@
 import type { CollageSettings } from '../collage'
+import { saveMediaFileToDevice, type SaveMediaOutcome } from '../lib/saveMedia'
 import type { BoothSession } from '../types'
 import { composeCollage } from './collage'
 import { composeStrip } from './strip'
@@ -24,7 +25,11 @@ export async function canvasToBlob(canvas: HTMLCanvasElement, format: 'png' | 'j
   })
 }
 
-async function downloadCanvas(canvas: HTMLCanvasElement, format: 'png' | 'jpeg', prefix: string) {
+async function downloadCanvas(
+  canvas: HTMLCanvasElement,
+  format: 'png' | 'jpeg',
+  prefix: string,
+): Promise<SaveMediaOutcome> {
   const blob = await canvasToBlob(canvas, format)
   const now = new Date()
   const stamp = [
@@ -36,12 +41,10 @@ async function downloadCanvas(canvas: HTMLCanvasElement, format: 'png' | 'jpeg',
     String(now.getMinutes()).padStart(2, '0'),
     String(now.getSeconds()).padStart(2, '0'),
   ].join('')
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `${prefix}-${stamp}.${format === 'png' ? 'png' : 'jpg'}`
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const mimeType = format === 'png' ? 'image/png' : 'image/jpeg'
+  const fileName = `${prefix}-${stamp}.${format === 'png' ? 'png' : 'jpg'}`
+  const file = new File([blob], fileName, { type: mimeType, lastModified: now.getTime() })
+  return saveMediaFileToDevice(file)
 }
 
 export async function composeStripBlob(session: BoothSession, format: 'png' | 'jpeg' = 'jpeg') {
@@ -53,10 +56,10 @@ export async function composeStripBlob(session: BoothSession, format: 'png' | 'j
 export async function downloadStrip(session: BoothSession, format: 'png' | 'jpeg') {
   const rendered = await composeStrip(session)
   const canvas = flattenForJpeg(rendered, format, Boolean(session.frame.assetUrl))
-  await downloadCanvas(canvas, format, 'photobooth')
+  return downloadCanvas(canvas, format, 'photobooth')
 }
 
 export async function downloadCollage(session: BoothSession, settings: CollageSettings, format: 'png' | 'jpeg') {
   const canvas = await composeCollage(session, settings)
-  await downloadCanvas(canvas, format, 'photobooth-collage')
+  return downloadCanvas(canvas, format, 'photobooth-collage')
 }
