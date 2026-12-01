@@ -37,6 +37,9 @@ describe('detectTransparentSlots', () => {
     expect(slotsMatchLayout(grid, LAYOUTS[1])).toBe(false)
     const strip = grid.map((slot, index) => ({ ...slot, x: 10, y: index * 45 }))
     expect(slotsMatchLayout(strip, LAYOUTS[1])).toBe(true)
+    const horizontalStrip = [0, 1, 2, 3].map((index) => ({ x: 12 + index * 58, y: 20, width: 48, height: 60 }))
+    expect(slotsMatchLayout(horizontalStrip, LAYOUTS[1])).toBe(true)
+    expect(slotsMatchLayout(horizontalStrip, LAYOUTS[2])).toBe(false)
   })
 
   it('accepts one transparent opening for the Polaroid layout', () => {

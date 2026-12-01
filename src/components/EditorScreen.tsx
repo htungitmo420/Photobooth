@@ -30,13 +30,14 @@ import {
   extensionForVideoMime,
   type MotionClip,
 } from '../motionCapture'
-import { FILTERS, STICKER_CATEGORIES } from '../presets'
+import { FILTERS, FRAME_CATEGORIES, STICKER_CATEGORIES } from '../presets'
 import type {
   BoothFrame,
   BoothSession,
   BoothSticker,
   CapturedPhoto,
   FilterId,
+  FrameCategory,
   StickerAsset,
   StickerCategory,
 } from '../types'
@@ -50,6 +51,7 @@ interface EditorScreenProps {
   photos: CapturedPhoto[]
   motionClip: MotionClip | null
   visibleFrames: BoothFrame[]
+  frameCategory: 'all' | FrameCategory
   remoteFrames: boolean
   filter: FilterId
   frame: BoothFrame
@@ -78,6 +80,7 @@ interface EditorScreenProps {
   onOpenGalleryShare: () => void
   onSelectFilter: (filter: FilterId) => void
   onSelectFrame: (frame: BoothFrame) => void
+  onSelectFrameCategory: (category: 'all' | FrameCategory) => void
   onAddLocalFrame: (event: ChangeEvent<HTMLInputElement>) => void
   onRemoveLocalFrame: (frame: BoothFrame) => void
   onChangeCaption: (caption: string) => void
@@ -114,6 +117,7 @@ export function EditorScreen({
   photos,
   motionClip,
   visibleFrames,
+  frameCategory,
   remoteFrames,
   filter,
   frame,
@@ -142,6 +146,7 @@ export function EditorScreen({
   onOpenGalleryShare,
   onSelectFilter,
   onSelectFrame,
+  onSelectFrameCategory,
   onAddLocalFrame,
   onRemoveLocalFrame,
   onChangeCaption,
@@ -265,6 +270,22 @@ export function EditorScreen({
                   {remoteFrames ? messages.editor.sourceRemoteAndLocal : messages.editor.sourceBuiltInAndLocal}
                 </span>
               </div>
+              <div className="frame-categories" role="group" aria-label={messages.editor.frameCategoriesAria}>
+                {FRAME_CATEGORIES.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={frameCategory === category.id ? 'selected' : ''}
+                    aria-pressed={frameCategory === category.id}
+                    onClick={() => onSelectFrameCategory(category.id)}
+                  >
+                    {messages.frameCategories[category.id]}
+                  </button>
+                ))}
+              </div>
+              {visibleFrames.length === 0 && (
+                <p className="frame-empty-hint">{messages.editor.emptyFrameCategory}</p>
+              )}
               <div className="frame-grid">
                 {visibleFrames.map((item) => {
                   const frameName = item.source === 'fallback' ? messages.fallbackFrame.name : item.name

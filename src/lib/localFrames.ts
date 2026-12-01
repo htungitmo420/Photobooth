@@ -1,5 +1,5 @@
 import { detectTransparentSlots, slotsMatchLayout } from '../frameGeometry'
-import type { BoothFrame, BoothLayout, FrameConfig, LayoutId } from '../types'
+import type { BoothFrame, BoothLayout, FrameCategory, FrameConfig, LayoutId } from '../types'
 
 const DATABASE_NAME = 'photobooth-local-assets'
 const STORE_NAME = 'frames'
@@ -11,6 +11,7 @@ interface StoredFrame {
   name: string
   description: string
   layoutId: LayoutId
+  category?: FrameCategory
   config: FrameConfig
   blob: Blob
   assetWidth?: number
@@ -50,6 +51,7 @@ function toFrame(record: StoredFrame): BoothFrame {
     description: record.description,
     config: record.config,
     assetUrl: URL.createObjectURL(record.blob),
+    category: record.category ?? '20-10',
     source: 'local',
     layoutId: record.layoutId,
     assetWidth: record.assetWidth,
@@ -93,7 +95,12 @@ function inspectFrame(file: File, layout: BoothLayout): Promise<{ width: number;
   })
 }
 
-export async function saveLocalFrame(file: File, name: string, layout: BoothLayout): Promise<BoothFrame> {
+export async function saveLocalFrame(
+  file: File,
+  name: string,
+  layout: BoothLayout,
+  category: FrameCategory = '20-10',
+): Promise<BoothFrame> {
   if (!ALLOWED_TYPES.has(file.type)) throw new Error('Frame chỉ nhận file PNG hoặc WebP.')
   if (file.size > MAX_FRAME_BYTES) throw new Error('Frame phải nhỏ hơn 5 MB.')
   const dimensions = await inspectFrame(file, layout)
@@ -103,6 +110,7 @@ export async function saveLocalFrame(file: File, name: string, layout: BoothLayo
     name: name.trim().slice(0, 32) || file.name.replace(/\.[^.]+$/, '').slice(0, 32) || 'Frame của tôi',
     description: `Frame cá nhân cho ${layout.name}`,
     layoutId: layout.id,
+    category,
     config: { background: '#fffdf8', accent: '#e85d44', textColor: '#25221f', radius: 24 },
     blob: file,
     assetWidth: dimensions.width,

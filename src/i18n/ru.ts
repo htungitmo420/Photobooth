@@ -43,6 +43,11 @@ export const ruMessages: BoothMessages = {
     portrait: 'Портрет 4:5',
     story: 'Сторис 9:16',
   },
+  frameCategories: {
+    all: 'Все',
+    '20-10': '20/10',
+    'cultural-festival': 'Фестиваль культур',
+  },
   stickerCategories: {
     all: 'Все',
     cute: 'Милые',
@@ -143,6 +148,8 @@ export const ruMessages: BoothMessages = {
     tabsNote: 'Стикеры и коллаж можно добавить далее в LiveGallery.',
     filtersTitle: 'Цветовой фильтр',
     framesTitle: 'Рамка',
+    frameCategoriesAria: 'Коллекции рамок',
+    emptyFrameCategory: 'В этой коллекции пока нет рамок. Нажмите «Добавить рамку» или откройте раздел 20/10.',
     sourceRemoteAndLocal: 'Supabase + локально',
     sourceBuiltInAndLocal: 'Базовые + локально',
     deleteFrameAria: (name) => `Удалить ${name}`,

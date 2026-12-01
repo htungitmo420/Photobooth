@@ -1,5 +1,5 @@
 import type { CollageFormatId, CollagePattern } from '../collage'
-import type { FilterId, FlashMode, LayoutId, StickerCategory } from '../types'
+import type { FilterId, FlashMode, FrameCategory, LayoutId, StickerCategory } from '../types'
 
 export type Locale = 'vi' | 'en' | 'ru'
 
@@ -41,6 +41,7 @@ export interface BoothMessages {
     description: string
   }
   collageFormats: Record<CollageFormatId, string>
+  frameCategories: Record<'all' | FrameCategory, string>
   stickerCategories: Record<'all' | StickerCategory, string>
   setup: {
     lightTableAria: string
@@ -133,6 +134,8 @@ export interface BoothMessages {
     tabsNote: string
     filtersTitle: string
     framesTitle: string
+    frameCategoriesAria: string
+    emptyFrameCategory: string
     sourceRemoteAndLocal: string
     sourceBuiltInAndLocal: string
     deleteFrameAria: (name: string) => string

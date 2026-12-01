@@ -144,7 +144,7 @@ export function MotionPreviewModal({
           </div>
           <button type="button" autoFocus onClick={onClose} aria-label={messages.modals.closeMotionAria}><X size={18} aria-hidden="true" /></button>
         </div>
-        <div className="photo-review-image">
+        <div className="photo-review-image motion-review-image">
           {motionClip.videoUrl ? (
             <video
               src={motionClip.videoUrl}
@@ -154,7 +154,6 @@ export function MotionPreviewModal({
               muted
               playsInline
               controls
-              style={{ maxHeight: '100%', maxWidth: '100%', borderRadius: '4px' }}
             />
           ) : (
             <img src={motionClip.posterUrl} alt={messages.modals.motionAlt} />

@@ -43,6 +43,11 @@ export const enMessages: BoothMessages = {
     portrait: 'Portrait 4:5',
     story: 'Story 9:16',
   },
+  frameCategories: {
+    all: 'All',
+    '20-10': '20/10',
+    'cultural-festival': 'Cultural Festival',
+  },
   stickerCategories: {
     all: 'All',
     cute: 'Cute',
@@ -143,6 +148,8 @@ export const enMessages: BoothMessages = {
     tabsNote: 'Decorate with stickers and collage later in LiveGallery.',
     filtersTitle: 'Color filter',
     framesTitle: 'Photo frame',
+    frameCategoriesAria: 'Frame collections',
+    emptyFrameCategory: 'No frames in this collection yet. Click “Add frame” or switch to 20/10.',
     sourceRemoteAndLocal: 'Supabase + local',
     sourceBuiltInAndLocal: 'Built-in + local',
     deleteFrameAria: (name) => `Delete ${name}`,

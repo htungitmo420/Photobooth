@@ -18,7 +18,7 @@ import {
 } from '../lib/localFrames'
 import { loadStickers } from '../lib/stickers'
 import { FALLBACK_FRAMES, FALLBACK_STICKERS } from '../presets'
-import type { BoothFrame, BoothLayout, StickerAsset } from '../types'
+import type { BoothFrame, BoothLayout, FrameCategory, StickerAsset } from '../types'
 
 interface UseBoothCatalogOptions {
   onInitialFramesLoaded: (loaded: BoothFrame[]) => void
@@ -83,9 +83,9 @@ export function useBoothCatalog({ onInitialFramesLoaded, onNotice }: UseBoothCat
     }
   }, [])
 
-  const addLocalFrame = async (file: File, layout: BoothLayout): Promise<BoothFrame | null> => {
+  const addLocalFrame = async (file: File, layout: BoothLayout, category: FrameCategory = '20-10'): Promise<BoothFrame | null> => {
     try {
-      const added = await saveLocalFrame(file, file.name.replace(/\.[^.]+$/, ''), layout)
+      const added = await saveLocalFrame(file, file.name.replace(/\.[^.]+$/, ''), layout, category)
       setFrames((current) => [added, ...current])
       onNotice(messages.notices.savedLocalFrame)
       return added

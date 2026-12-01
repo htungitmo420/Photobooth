@@ -2,6 +2,7 @@ export type AppStep = 'setup' | 'capture' | 'edit'
 export type LayoutId = 'strip3' | 'strip4' | 'grid4' | 'polaroid'
 export type FilterId = 'original' | 'mono' | 'warm' | 'cool' | 'vintage' | 'soft'
 export type FlashMode = 'off' | 'auto' | 'on'
+export type FrameCategory = '20-10' | 'cultural-festival'
 export type StickerCategory = 'cute' | 'text' | 'nature' | 'shapes' | 'lucky' | 'retro'
 
 export interface BoothLayout {
@@ -28,6 +29,7 @@ export interface BoothFrame {
   description: string
   config: FrameConfig
   assetUrl?: string
+  category?: FrameCategory
   source: 'supabase' | 'fallback' | 'local'
   layoutId?: LayoutId
   assetWidth?: number

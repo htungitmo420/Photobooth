@@ -43,6 +43,11 @@ export const viMessages: BoothMessages = {
     portrait: 'Dọc 4:5',
     story: 'Story 9:16',
   },
+  frameCategories: {
+    all: 'Tất cả',
+    '20-10': '20/10',
+    'cultural-festival': 'Lễ hội văn hóa',
+  },
   stickerCategories: {
     all: 'Tất cả',
     cute: 'Dễ thương',
@@ -143,6 +148,8 @@ export const viMessages: BoothMessages = {
     tabsNote: 'Sticker và nền ghép chỉnh tiếp trong LiveGallery.',
     filtersTitle: 'Bộ lọc màu',
     framesTitle: 'Khung ảnh',
+    frameCategoriesAria: 'Chủ đề khung ảnh',
+    emptyFrameCategory: 'Chưa có khung trong mục này. Bạn có thể bấm “Thêm frame” hoặc chọn mục 20/10.',
     sourceRemoteAndLocal: 'Supabase + máy',
     sourceBuiltInAndLocal: 'Bản mẫu + máy',
     deleteFrameAria: (name) => `Xóa ${name}`,

@@ -63,6 +63,7 @@ import type {
   CapturedPhoto,
   FilterId,
   FlashMode,
+  FrameCategory,
   StickerAsset,
   StickerCategory,
 } from './types'
@@ -92,6 +93,7 @@ function PhotoboothApp() {
   const [caption, setCaption] = useState('KHOẢNH KHẮC')
   const [showDate, setShowDate] = useState(true)
   const [stickers, setStickers] = useState<BoothSticker[]>([])
+  const [frameCategory, setFrameCategory] = useState<'all' | FrameCategory>('20-10')
   const [stickerCategory, setStickerCategory] = useState<'all' | StickerCategory>('all')
   const [editorPanelTab, setEditorPanelTab] = useState<'design' | 'stickers' | 'background'>('design')
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null)
@@ -272,8 +274,13 @@ function PhotoboothApp() {
   }, [abortInFlightMotion, ensureMovingStripForSession, layout.slots, motionSessionKey, photos, session, step])
 
   const visibleFrames = useMemo(
-    () => catalog.frames.filter((item) => !item.layoutId || item.layoutId === layout.id),
-    [catalog.frames, layout.id],
+    () =>
+      catalog.frames.filter((item) => {
+        if (item.layoutId && item.layoutId !== layout.id) return false
+        if (frameCategory === 'all') return true
+        return (item.category ?? '20-10') === frameCategory
+      }),
+    [catalog.frames, frameCategory, layout.id],
   )
   const visibleStickerAssets = useMemo(
     () => catalog.stickerAssets.filter((item) => item.category !== 'text' && item.category !== 'shapes' && (stickerCategory === 'all' || item.category === stickerCategory)),
@@ -601,7 +608,8 @@ function PhotoboothApp() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const added = await catalog.addLocalFrame(file, layout)
+    const targetCategory: FrameCategory = frameCategory === 'cultural-festival' ? 'cultural-festival' : '20-10'
+    const added = await catalog.addLocalFrame(file, layout, targetCategory)
     if (added) setFrame(added)
   }
 
@@ -759,6 +767,7 @@ function PhotoboothApp() {
             photos={photos}
             motionClip={motionClip}
             visibleFrames={visibleFrames}
+            frameCategory={frameCategory}
             remoteFrames={catalog.remoteFrames}
             filter={filter}
             frame={frame}
@@ -787,6 +796,7 @@ function PhotoboothApp() {
             onOpenGalleryShare={() => setGalleryShareOpen(true)}
             onSelectFilter={setFilter}
             onSelectFrame={setFrame}
+            onSelectFrameCategory={setFrameCategory}
             onAddLocalFrame={(event) => void handleAddLocalFrame(event)}
             onRemoveLocalFrame={(item) => void handleRemoveLocalFrame(item)}
             onChangeCaption={setCaption}

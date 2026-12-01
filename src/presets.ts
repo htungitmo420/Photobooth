@@ -1,4 +1,4 @@
-import type { BoothFrame, BoothLayout, FilterId, StickerAsset, StickerCategory } from './types'
+import type { BoothFrame, BoothLayout, FilterId, FrameCategory, StickerAsset, StickerCategory } from './types'
 
 export const LAYOUTS: BoothLayout[] = [
   {
@@ -40,12 +40,19 @@ export const LAYOUTS: BoothLayout[] = [
   },
 ]
 
+export const FRAME_CATEGORIES: Array<{ id: 'all' | FrameCategory; name: string }> = [
+  { id: 'all', name: 'Tất cả' },
+  { id: '20-10', name: '20/10' },
+  { id: 'cultural-festival', name: 'Lễ hội văn hóa' },
+]
+
 export const FALLBACK_FRAMES: BoothFrame[] = [
   {
     id: 'paper',
     name: 'Trắng viền đen',
     description: 'Nền trắng, viền ảnh đen bo tròn',
     config: { background: '#ffffff', accent: '#111111', textColor: '#111111', radius: 26 },
+    category: '20-10',
     source: 'fallback',
   },
 ]
