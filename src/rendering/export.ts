@@ -2,7 +2,7 @@ import type { CollageSettings } from '../collage'
 import { saveMediaFileToDevice, type SaveMediaOutcome } from '../lib/saveMedia'
 import type { BoothSession } from '../types'
 import { composeCollage } from './collage'
-import { composeStrip } from './strip'
+import { composeStrip, releaseCanvas } from './strip'
 
 function flattenForJpeg(rendered: HTMLCanvasElement, format: 'png' | 'jpeg', hasOverlayAsset: boolean): HTMLCanvasElement {
   if (format !== 'jpeg' || !hasOverlayAsset) return rendered
@@ -50,16 +50,30 @@ async function downloadCanvas(
 export async function composeStripBlob(session: BoothSession, format: 'png' | 'jpeg' = 'jpeg') {
   const rendered = await composeStrip(session)
   const canvas = flattenForJpeg(rendered, format, Boolean(session.frame.assetUrl))
-  return canvasToBlob(canvas, format)
+  try {
+    return await canvasToBlob(canvas, format)
+  } finally {
+    releaseCanvas(rendered)
+    if (canvas !== rendered) releaseCanvas(canvas)
+  }
 }
 
 export async function downloadStrip(session: BoothSession, format: 'png' | 'jpeg') {
   const rendered = await composeStrip(session)
   const canvas = flattenForJpeg(rendered, format, Boolean(session.frame.assetUrl))
-  return downloadCanvas(canvas, format, 'photobooth')
+  try {
+    return await downloadCanvas(canvas, format, 'photobooth')
+  } finally {
+    releaseCanvas(rendered)
+    if (canvas !== rendered) releaseCanvas(canvas)
+  }
 }
 
 export async function downloadCollage(session: BoothSession, settings: CollageSettings, format: 'png' | 'jpeg') {
   const canvas = await composeCollage(session, settings)
-  return downloadCanvas(canvas, format, 'photobooth-collage')
+  try {
+    return await downloadCanvas(canvas, format, 'photobooth-collage')
+  } finally {
+    releaseCanvas(canvas)
+  }
 }

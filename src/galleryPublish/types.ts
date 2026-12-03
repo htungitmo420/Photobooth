@@ -22,6 +22,9 @@ export interface PublishGalleryOptions {
   fetchFn?: typeof fetch
   concurrency?: number
   retryDelayMs?: number
+  maxPutAttempts?: number
+  requestTimeoutMs?: number
+  putTimeoutMs?: number
 }
 
 export type UploadFileRole = 'strip' | 'video' | 'photo'

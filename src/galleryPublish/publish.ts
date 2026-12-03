@@ -2,6 +2,7 @@ import { runWithConcurrency } from './concurrency'
 import { isSafeRemoteUrl, prepareUploadFiles } from './encoding'
 import {
   extractValidatedShare,
+  postJsonWithRetry,
   publishMultipart,
   putFileWithRetry,
   sendBestEffortAbort,
@@ -15,7 +16,10 @@ import type {
 } from './types'
 
 const DEFAULT_UPLOAD_CONCURRENCY = 5
-const DEFAULT_RETRY_DELAY_MS = 250
+const DEFAULT_RETRY_DELAY_MS = 350
+const DEFAULT_MAX_PUT_ATTEMPTS = 3
+const DEFAULT_REQUEST_TIMEOUT_MS = 20_000
+const DEFAULT_PUT_TIMEOUT_MS = 30_000
 
 function getPublishEndpoint(override?: string) {
   const explicit = (override ?? import.meta.env.VITE_GALLERY_PUBLISH_URL)?.trim()
@@ -35,6 +39,9 @@ export async function publishGalleryAlbum(
   const fetchFn = options.fetchFn ?? globalThis.fetch
   const concurrency = options.concurrency ?? DEFAULT_UPLOAD_CONCURRENCY
   const retryDelayMs = options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS
+  const maxPutAttempts = options.maxPutAttempts ?? DEFAULT_MAX_PUT_ATTEMPTS
+  const requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
+  const putTimeoutMs = options.putTimeoutMs ?? DEFAULT_PUT_TIMEOUT_MS
   const publishableKey = (options.publishableKey ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)?.trim()
 
   const title = input.title.trim() || 'Khoảnh khắc của bạn'
@@ -50,22 +57,31 @@ export async function publishGalleryAlbum(
     'Content-Type': 'application/json',
   }
 
-  const initResponse = await fetchFn(endpoint, {
-    method: 'POST',
-    headers: jsonHeaders,
-    body: JSON.stringify({
-      action: 'init',
-      title,
-      message,
-      layoutId: input.layoutId,
-      files: preparedFiles.map((item) => ({
-        role: item.role,
-        name: item.name,
-        mimeType: item.mimeType,
-        byteSize: item.file.size,
-      })),
-    }),
-  })
+  let initResponse: Response
+  try {
+    initResponse = await postJsonWithRetry({
+      url: endpoint,
+      headers: jsonHeaders,
+      body: JSON.stringify({
+        action: 'init',
+        title,
+        message,
+        layoutId: input.layoutId,
+        files: preparedFiles.map((item) => ({
+          role: item.role,
+          name: item.name,
+          mimeType: item.mimeType,
+          byteSize: item.file.size,
+        })),
+      }),
+      fetchFn,
+      timeoutMs: requestTimeoutMs,
+      retryDelayMs,
+      maxAttempts: 2,
+    })
+  } catch {
+    throw new Error('Không thể kết nối máy chủ LiveGallery. Hãy thử lại.')
+  }
 
   if (initResponse.status === 400 || initResponse.status === 415) {
     return publishMultipart({
@@ -131,7 +147,10 @@ export async function publishGalleryAlbum(
 
   try {
     await runWithConcurrency(uploads, concurrency, async (descriptor) => {
-      await putFileWithRetry(descriptor, preparedFiles[descriptor.index].file, fetchFn, retryDelayMs)
+      await putFileWithRetry(descriptor, preparedFiles[descriptor.index].file, fetchFn, retryDelayMs, {
+        maxAttempts: maxPutAttempts,
+        timeoutMs: putTimeoutMs,
+      })
     })
   } catch {
     await sendBestEffortAbort({
@@ -147,8 +166,8 @@ export async function publishGalleryAlbum(
 
   let completeResponse: Response
   try {
-    completeResponse = await fetchFn(endpoint, {
-      method: 'POST',
+    completeResponse = await postJsonWithRetry({
+      url: endpoint,
       headers: jsonHeaders,
       body: JSON.stringify({
         action: 'complete',
@@ -162,6 +181,10 @@ export async function publishGalleryAlbum(
           storagePath: item.storagePath,
         })),
       }),
+      fetchFn,
+      timeoutMs: requestTimeoutMs,
+      retryDelayMs,
+      maxAttempts: 2,
     })
   } catch {
     await sendBestEffortAbort({

@@ -3,10 +3,63 @@ import { delay } from './concurrency'
 import { isSafeRemoteUrl } from './encoding'
 import type { GalleryShare, InitUploadDescriptor, PreparedUploadFile } from './types'
 
-const MAX_PUT_ATTEMPTS = 2
+const DEFAULT_MAX_PUT_ATTEMPTS = 3
+const DEFAULT_ABORT_TIMEOUT_MS = 6_000
+const DEFAULT_MULTIPART_TIMEOUT_MS = 45_000
 
-function isTransientPutStatus(status: number) {
+export function isTransientHttpStatus(status: number) {
   return status >= 500 || status === 408 || status === 429
+}
+
+export async function fetchWithTimeout(
+  fetchFn: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || typeof AbortController === 'undefined') {
+    return fetchFn(url, init)
+  }
+  const controller = new AbortController()
+  const timer = globalThis.setTimeout(() => {
+    controller.abort(new DOMException('Request timed out.', 'TimeoutError'))
+  }, timeoutMs)
+  try {
+    return await fetchFn(url, { ...init, signal: controller.signal })
+  } finally {
+    globalThis.clearTimeout(timer)
+  }
+}
+
+export async function postJsonWithRetry(params: {
+  url: string
+  headers: Record<string, string>
+  body: string
+  fetchFn: typeof fetch
+  timeoutMs: number
+  retryDelayMs: number
+  maxAttempts?: number
+}): Promise<Response> {
+  const maxAttempts = Math.max(1, params.maxAttempts ?? 2)
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const response = await fetchWithTimeout(
+        params.fetchFn,
+        params.url,
+        { method: 'POST', headers: params.headers, body: params.body },
+        params.timeoutMs,
+      )
+      if (response.ok || !isTransientHttpStatus(response.status) || response.status === 429 || attempt >= maxAttempts) {
+        return response
+      }
+    } catch (error) {
+      if (attempt >= maxAttempts) throw error
+    }
+    if (params.retryDelayMs > 0) {
+      await delay(params.retryDelayMs * attempt)
+    }
+  }
+  throw new Error('Không thể kết nối máy chủ album.')
 }
 
 export async function putFileWithRetry(
@@ -14,25 +67,35 @@ export async function putFileWithRetry(
   file: File,
   fetchFn: typeof fetch,
   retryDelayMs: number,
+  options?: { maxAttempts?: number; timeoutMs?: number },
 ): Promise<void> {
-  for (let attempt = 1; attempt <= MAX_PUT_ATTEMPTS; attempt += 1) {
+  const maxAttempts = Math.max(1, options?.maxAttempts ?? DEFAULT_MAX_PUT_ATTEMPTS)
+  const timeoutMs = options?.timeoutMs ?? 30_000
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      const response = await fetchFn(descriptor.putUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': descriptor.mimeType },
-        body: file,
-      })
+      const response = await fetchWithTimeout(
+        fetchFn,
+        descriptor.putUrl,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': descriptor.mimeType },
+          body: file,
+        },
+        timeoutMs,
+      )
       if (response.ok) return
-      if (!isTransientPutStatus(response.status) || attempt >= MAX_PUT_ATTEMPTS) {
+      if (!isTransientHttpStatus(response.status) || attempt >= maxAttempts) {
         throw new Error(`Upload failed with status ${response.status}`)
       }
     } catch (error) {
-      if (attempt >= MAX_PUT_ATTEMPTS) throw error
+      if (attempt >= maxAttempts) throw error
       if (error instanceof Error && error.message.startsWith('Upload failed with status ')) {
         throw error
       }
     }
-    await delay(retryDelayMs)
+    if (retryDelayMs > 0) {
+      await delay(retryDelayMs * 2 ** (attempt - 1))
+    }
   }
 }
 
@@ -99,18 +162,24 @@ export async function sendBestEffortAbort(params: {
   uploadToken: string
   storagePaths: string[]
   fetchFn: typeof fetch
+  timeoutMs?: number
 }) {
   try {
-    await params.fetchFn(params.endpoint, {
-      method: 'POST',
-      headers: params.jsonHeaders,
-      body: JSON.stringify({
-        action: 'abort',
-        albumId: params.albumId,
-        uploadToken: params.uploadToken,
-        storagePaths: params.storagePaths,
-      }),
-    })
+    await fetchWithTimeout(
+      params.fetchFn,
+      params.endpoint,
+      {
+        method: 'POST',
+        headers: params.jsonHeaders,
+        body: JSON.stringify({
+          action: 'abort',
+          albumId: params.albumId,
+          uploadToken: params.uploadToken,
+          storagePaths: params.storagePaths,
+        }),
+      },
+      params.timeoutMs ?? DEFAULT_ABORT_TIMEOUT_MS,
+    )
   } catch {
     // Abort cleanup is best-effort; never mask the primary upload error.
   }
@@ -125,6 +194,7 @@ export async function publishMultipart(params: {
   selectedPhotoIds: string[]
   preparedFiles: readonly PreparedUploadFile[]
   fetchFn: typeof fetch
+  timeoutMs?: number
 }): Promise<GalleryShare> {
   const stripEntry = params.preparedFiles.find((entry) => entry.role === 'strip')
   const videoEntry = params.preparedFiles.find((entry) => entry.role === 'video')
@@ -138,11 +208,16 @@ export async function publishMultipart(params: {
   if (videoEntry) body.set('movingVideo', videoEntry.file)
   photoEntries.forEach((entry) => body.append('photos', entry.file))
 
-  const response = await params.fetchFn(params.endpoint, {
-    method: 'POST',
-    headers: params.baseHeaders,
-    body,
-  })
+  const response = await fetchWithTimeout(
+    params.fetchFn,
+    params.endpoint,
+    {
+      method: 'POST',
+      headers: params.baseHeaders,
+      body,
+    },
+    params.timeoutMs ?? DEFAULT_MULTIPART_TIMEOUT_MS,
+  )
   const payload = await response.json().catch(() => ({})) as Partial<GalleryShare> & { error?: string }
   if (!response.ok) {
     throw new Error(payload.error || 'Không thể tạo album LiveGallery.')

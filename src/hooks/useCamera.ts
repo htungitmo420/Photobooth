@@ -164,16 +164,21 @@ export function useCamera() {
     const captureSize = getCaptureCanvasSize(crop.width, crop.height)
     canvas.width = captureSize.width
     canvas.height = captureSize.height
-    const context = canvas.getContext('2d')
-    if (!context) return null
-    context.imageSmoothingEnabled = true
-    context.imageSmoothingQuality = 'high'
-    if (mirror) {
-      context.translate(canvas.width, 0)
-      context.scale(-1, 1)
+    try {
+      const context = canvas.getContext('2d')
+      if (!context) return null
+      context.imageSmoothingEnabled = true
+      context.imageSmoothingQuality = 'high'
+      if (mirror) {
+        context.translate(canvas.width, 0)
+        context.scale(-1, 1)
+      }
+      context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/jpeg', 0.97)
+    } finally {
+      canvas.width = 0
+      canvas.height = 0
     }
-    context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', 0.97)
   }, [])
 
   const captureBurstFrame = useCallback(

@@ -353,7 +353,7 @@ describe('publishGalleryAlbum', () => {
     expect(caughtError!.message).toContain('Tải ảnh lên máy chủ lưu trữ thất bại')
     expect(caughtError!.message).not.toContain('X-Amz-Signature')
     expect(caughtError!.message).not.toContain('secret-upload-token')
-    expect(item1Attempts).toBe(2)
+    expect(item1Attempts).toBe(3)
     expect(completeCalled).toBe(false)
     expect(activePutsAtAbort).toBe(0)
     expect(totalStartedPuts).toBeLessThan(10)
@@ -547,6 +547,74 @@ describe('publishGalleryAlbum', () => {
 
     expect(putCalled).toBe(false)
     expect(abortCalled).toBe(true)
+  })
+
+  it('retries transient 503 on init and complete without discarding uploaded R2 files', async () => {
+    const input = makePublishInput(4)
+    let initAttempts = 0
+    let completeAttempts = 0
+    let abortCalled = false
+
+    const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const target = String(url)
+      if (target === ENDPOINT) {
+        const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>
+        if (parsed.action === 'init') {
+          initAttempts += 1
+          if (initAttempts === 1) return jsonResponse({ error: 'Temporary overload' }, 503)
+          return jsonResponse({
+            mode: 'r2-direct',
+            albumId: 'album-recov',
+            shareCode: 'rc1234',
+            url: 'https://livegallery.vercel.app/i/rc1234',
+            uploadToken: 'tok-recov',
+            uploads: makeR2InitUploads(parsed.files as Array<{ role: string; name: string; mimeType: string }>, 'album-recov'),
+          })
+        }
+        if (parsed.action === 'complete') {
+          completeAttempts += 1
+          if (completeAttempts === 1) return jsonResponse({ error: 'Gateway timeout' }, 504)
+          return jsonResponse({ shareCode: 'rc1234', url: 'https://livegallery.vercel.app/i/rc1234' }, 201)
+        }
+        if (parsed.action === 'abort') {
+          abortCalled = true
+          return jsonResponse({ ok: true })
+        }
+      }
+      return new Response(null, { status: 200 })
+    }) as unknown as typeof fetch
+
+    const share = await publishGalleryAlbum(input, {
+      endpoint: ENDPOINT,
+      publishableKey: PUBLISHABLE_KEY,
+      fetchFn: fetchMock,
+      retryDelayMs: 0,
+    })
+
+    expect(share).toEqual({ shareCode: 'rc1234', url: 'https://livegallery.vercel.app/i/rc1234' })
+    expect(initAttempts).toBe(2)
+    expect(completeAttempts).toBe(2)
+    expect(abortCalled).toBe(false)
+  })
+
+  it('aborts hung init requests via requestTimeoutMs instead of freezing the booth', async () => {
+    const input = makePublishInput(4)
+    const fetchMock = vi.fn((_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(init.signal?.reason ?? new DOMException('Aborted', 'AbortError'))
+        })
+      }),
+    ) as unknown as typeof fetch
+
+    await expect(publishGalleryAlbum(input, {
+      endpoint: ENDPOINT,
+      publishableKey: PUBLISHABLE_KEY,
+      fetchFn: fetchMock,
+      retryDelayMs: 0,
+      requestTimeoutMs: 25,
+    })).rejects.toThrow('Không thể kết nối máy chủ LiveGallery')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
 

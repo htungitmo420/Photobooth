@@ -1,4 +1,4 @@
-import { detectTransparentSlots, slotsMatchLayout } from '../frameGeometry'
+import { slotsMatchLayout } from '../frameGeometry'
 import { getFrameSize } from '../frameSize'
 import { getLayoutSlots, type SlotRect } from '../layoutGeometry'
 import {
@@ -9,7 +9,7 @@ import {
 } from '../motionCapture'
 import { FILTERS } from '../presets'
 import type { BoothSession, CapturedPhoto, FilterId } from '../types'
-import { loadImage } from './strip'
+import { analyzeFrame, loadImage, releaseCanvas } from './strip'
 
 export interface MovingStripOptions {
   loops?: number
@@ -159,38 +159,22 @@ function drawCover(
   context.restore()
 }
 
-function resolveOverlaySlots(
+async function resolveOverlaySlots(
   overlay: HTMLImageElement,
   session: BoothSession,
   width: number,
   height: number,
-): SlotRect[] {
-  const ratio = Math.min(1, 420 / Math.max(overlay.naturalWidth || 1, overlay.naturalHeight || 1))
-  const probeWidth = Math.max(1, Math.round((overlay.naturalWidth || width) * ratio))
-  const probeHeight = Math.max(1, Math.round((overlay.naturalHeight || height) * ratio))
-  const probe = document.createElement('canvas')
-  probe.width = probeWidth
-  probe.height = probeHeight
-  const ctx = probe.getContext('2d', { willReadFrequently: true })
-  if (!ctx) return getLayoutSlots(session.layout, width, height)
-  ctx.drawImage(overlay, 0, 0, probeWidth, probeHeight)
-  try {
-    const detected = detectTransparentSlots(
-      ctx.getImageData(0, 0, probeWidth, probeHeight).data,
-      probeWidth,
-      probeHeight,
-      session.layout.slots,
-    )
-    if (detected.length === session.layout.slots && slotsMatchLayout(detected, session.layout)) {
-      return detected.map((slot) => ({
-        x: (slot.x / probeWidth) * width,
-        y: (slot.y / probeHeight) * height,
-        width: (slot.width / probeWidth) * width,
-        height: (slot.height / probeHeight) * height,
+): Promise<SlotRect[]> {
+  if (session.frame.assetUrl) {
+    const analysis = await analyzeFrame(session.frame.assetUrl, overlay, session.layout.slots)
+    if (analysis && slotsMatchLayout(analysis.slots, session.layout)) {
+      return analysis.slots.map((slot) => ({
+        x: (slot.x / analysis.width) * width,
+        y: (slot.y / analysis.height) * height,
+        width: (slot.width / analysis.width) * width,
+        height: (slot.height / analysis.height) * height,
       }))
     }
-  } catch {
-    /* Fall back to layout geometry if frame image cannot be probed. */
   }
   return getLayoutSlots(session.layout, width, height)
 }
@@ -317,148 +301,154 @@ export async function createMovingStripClip(
   const videoCanvas = document.createElement('canvas')
   videoCanvas.width = videoWidth
   videoCanvas.height = videoHeight
-  const videoCtx = videoCanvas.getContext('2d')
-  if (!videoCtx) throw new Error('Không thể tạo canvas xuất ảnh.')
-  videoCtx.imageSmoothingEnabled = true
-  videoCtx.imageSmoothingQuality = 'high'
-
-  const slots = overlay
-    ? resolveOverlaySlots(overlay, session, videoWidth, videoHeight)
-    : getLayoutSlots(session.layout, videoWidth, videoHeight)
-
   const decorLayer = document.createElement('canvas')
   decorLayer.width = videoWidth
   decorLayer.height = videoHeight
-  const decorCtx = decorLayer.getContext('2d')
-  if (decorCtx) {
-    decorCtx.imageSmoothingEnabled = true
-    decorCtx.imageSmoothingQuality = 'high'
-    drawStaticDecorLayer(decorCtx, session, overlay, stickerImages, videoWidth, videoHeight)
-  }
 
-  const filterCss = getFilterCss(session.filter)
-  const hasOverlay = Boolean(overlay)
-  const slotRadius = hasOverlay ? 0 : session.frame.config.radius * videoScale * 0.7
-  const borderWidth = Math.max(4, videoWidth * 0.012)
+  try {
+    const videoCtx = videoCanvas.getContext('2d')
+    if (!videoCtx) throw new Error('Không thể tạo canvas xuất ảnh.')
+    videoCtx.imageSmoothingEnabled = true
+    videoCtx.imageSmoothingQuality = 'high'
 
-  const paintTick = (urls: readonly string[]) => {
-    if (!hasOverlay) {
-      paintBackground(videoCtx, videoWidth, videoHeight, session.frame.config.background)
-    } else {
-      videoCtx.fillStyle = session.frame.config.background || '#ffffff'
-      videoCtx.fillRect(0, 0, videoWidth, videoHeight)
+    const slots = overlay
+      ? await resolveOverlaySlots(overlay, session, videoWidth, videoHeight)
+      : getLayoutSlots(session.layout, videoWidth, videoHeight)
+
+    const decorCtx = decorLayer.getContext('2d')
+    if (decorCtx) {
+      decorCtx.imageSmoothingEnabled = true
+      decorCtx.imageSmoothingQuality = 'high'
+      drawStaticDecorLayer(decorCtx, session, overlay, stickerImages, videoWidth, videoHeight)
     }
 
-    slots.forEach((slot, index) => {
-      const image = imageByUrl.get(urls[index])
+    const filterCss = getFilterCss(session.filter)
+    const hasOverlay = Boolean(overlay)
+    const slotRadius = hasOverlay ? 0 : session.frame.config.radius * videoScale * 0.7
+    const borderWidth = Math.max(4, videoWidth * 0.012)
+
+    const paintTick = (urls: readonly string[]) => {
       if (!hasOverlay) {
-        videoCtx.fillStyle = session.frame.config.accent
-        videoCtx.beginPath()
-        if (typeof videoCtx.roundRect === 'function') {
-          videoCtx.roundRect(
-            slot.x - borderWidth,
-            slot.y - borderWidth,
-            slot.width + borderWidth * 2,
-            slot.height + borderWidth * 2,
-            session.frame.config.radius * videoScale,
-          )
-        } else {
-          videoCtx.rect(
-            slot.x - borderWidth,
-            slot.y - borderWidth,
-            slot.width + borderWidth * 2,
-            slot.height + borderWidth * 2,
-          )
+        paintBackground(videoCtx, videoWidth, videoHeight, session.frame.config.background)
+      } else {
+        videoCtx.fillStyle = session.frame.config.background || '#ffffff'
+        videoCtx.fillRect(0, 0, videoWidth, videoHeight)
+      }
+
+      slots.forEach((slot, index) => {
+        const image = imageByUrl.get(urls[index])
+        if (!hasOverlay) {
+          videoCtx.fillStyle = session.frame.config.accent
+          videoCtx.beginPath()
+          if (typeof videoCtx.roundRect === 'function') {
+            videoCtx.roundRect(
+              slot.x - borderWidth,
+              slot.y - borderWidth,
+              slot.width + borderWidth * 2,
+              slot.height + borderWidth * 2,
+              session.frame.config.radius * videoScale,
+            )
+          } else {
+            videoCtx.rect(
+              slot.x - borderWidth,
+              slot.y - borderWidth,
+              slot.width + borderWidth * 2,
+              slot.height + borderWidth * 2,
+            )
+          }
+          videoCtx.fill()
         }
-        videoCtx.fill()
-      }
-      if (image) {
-        drawCover(videoCtx, image, slot, slotRadius, filterCss)
-      }
-    })
-
-    videoCtx.drawImage(decorLayer, 0, 0)
-  }
-
-  // Paint final posed frame first to build crisp poster image
-  paintTick(timeline[timeline.length - 1])
-  const posterBlob = await new Promise<Blob | null>((resolve) =>
-    videoCanvas.toBlob((value) => resolve(value), 'image/jpeg', 0.92),
-  )
-  const posterUrl = posterBlob ? URL.createObjectURL(posterBlob) : activePhotos[0].dataUrl
-
-  let videoBlob: Blob | null = null
-  let videoMimeType: string | undefined
-  const canRecordVideo =
-    typeof MediaRecorder !== 'undefined' && typeof videoCanvas.captureStream === 'function'
-
-  if (canRecordVideo) {
-    const chosenMime = selectBestVideoMimeType(MediaRecorder.isTypeSupported.bind(MediaRecorder))
-    const stream = videoCanvas.captureStream(Math.max(30, fps * 2))
-    let recorder: MediaRecorder | null = null
-    try {
-      recorder = new MediaRecorder(
-        stream,
-        chosenMime
-          ? { mimeType: chosenMime, videoBitsPerSecond: bitrate }
-          : { videoBitsPerSecond: bitrate },
-      )
-    } catch {
-      recorder = null
-    }
-
-    if (recorder) {
-      const chunks: BlobPart[] = []
-      const stopped = new Promise<void>((resolve) => {
-        recorder!.addEventListener('dataavailable', (event) => {
-          if (event.data.size > 0) chunks.push(event.data)
-        })
-        recorder!.addEventListener('stop', () => resolve(), { once: true })
-        recorder!.addEventListener('error', () => resolve(), { once: true })
+        if (image) {
+          drawCover(videoCtx, image, slot, slotRadius, filterCss)
+        }
       })
 
-      paintTick(timeline[0])
-      recorder.start(200)
-
-      let abortedDuringLoop = false
-      for (let loop = 0; loop < loops && !abortedDuringLoop; loop += 1) {
-        for (let tick = 0; tick < timeline.length; tick += 1) {
-          if (signal?.aborted) {
-            abortedDuringLoop = true
-            break
-          }
-          paintTick(timeline[tick])
-          await new Promise<void>((resolve) => window.setTimeout(resolve, frameDelayMs))
-        }
-      }
-
-      if (recorder.state !== 'inactive') recorder.stop()
-      await stopped
-      stream.getTracks().forEach((track) => track.stop())
-
-      if (abortedDuringLoop || signal?.aborted) {
-        if (posterUrl.startsWith('blob:')) URL.revokeObjectURL(posterUrl)
-        throw new DOMException('Moving strip render aborted.', 'AbortError')
-      }
-
-      const resolvedMime = (recorder.mimeType || chosenMime || 'video/mp4').split(';', 1)[0].trim().toLowerCase()
-      const candidateBlob = new Blob(chunks, { type: resolvedMime })
-      if (candidateBlob.size > 0) {
-        videoBlob = candidateBlob
-        videoMimeType = resolvedMime
-      }
-    } else {
-      stream.getTracks().forEach((track) => track.stop())
+      videoCtx.drawImage(decorLayer, 0, 0)
     }
-  }
 
-  const durationMs = timeline.length * frameDelayMs * loops
+    // Paint final posed frame first to build crisp poster image
+    paintTick(timeline[timeline.length - 1])
+    const posterBlob = await new Promise<Blob | null>((resolve) =>
+      videoCanvas.toBlob((value) => resolve(value), 'image/jpeg', 0.92),
+    )
+    const posterUrl = posterBlob ? URL.createObjectURL(posterBlob) : activePhotos[0].dataUrl
 
-  return {
-    videoBlob,
-    videoMimeType,
-    videoUrl: videoBlob ? URL.createObjectURL(videoBlob) : null,
-    posterUrl,
-    durationMs,
+    let videoBlob: Blob | null = null
+    let videoMimeType: string | undefined
+    const canRecordVideo =
+      typeof MediaRecorder !== 'undefined' && typeof videoCanvas.captureStream === 'function'
+
+    if (canRecordVideo) {
+      const chosenMime = selectBestVideoMimeType(MediaRecorder.isTypeSupported.bind(MediaRecorder))
+      const stream = videoCanvas.captureStream(Math.max(30, fps * 2))
+      let recorder: MediaRecorder | null = null
+      try {
+        recorder = new MediaRecorder(
+          stream,
+          chosenMime
+            ? { mimeType: chosenMime, videoBitsPerSecond: bitrate }
+            : { videoBitsPerSecond: bitrate },
+        )
+      } catch {
+        recorder = null
+      }
+
+      if (recorder) {
+        const chunks: BlobPart[] = []
+        const stopped = new Promise<void>((resolve) => {
+          recorder!.addEventListener('dataavailable', (event) => {
+            if (event.data.size > 0) chunks.push(event.data)
+          })
+          recorder!.addEventListener('stop', () => resolve(), { once: true })
+          recorder!.addEventListener('error', () => resolve(), { once: true })
+        })
+
+        paintTick(timeline[0])
+        recorder.start(200)
+
+        let abortedDuringLoop = false
+        for (let loop = 0; loop < loops && !abortedDuringLoop; loop += 1) {
+          for (let tick = 0; tick < timeline.length; tick += 1) {
+            if (signal?.aborted) {
+              abortedDuringLoop = true
+              break
+            }
+            paintTick(timeline[tick])
+            await new Promise<void>((resolve) => window.setTimeout(resolve, frameDelayMs))
+          }
+        }
+
+        if (recorder.state !== 'inactive') recorder.stop()
+        await stopped
+        stream.getTracks().forEach((track) => track.stop())
+
+        if (abortedDuringLoop || signal?.aborted) {
+          if (posterUrl.startsWith('blob:')) URL.revokeObjectURL(posterUrl)
+          throw new DOMException('Moving strip render aborted.', 'AbortError')
+        }
+
+        const resolvedMime = (recorder.mimeType || chosenMime || 'video/mp4').split(';', 1)[0].trim().toLowerCase()
+        const candidateBlob = new Blob(chunks, { type: resolvedMime })
+        if (candidateBlob.size > 0) {
+          videoBlob = candidateBlob
+          videoMimeType = resolvedMime
+        }
+      } else {
+        stream.getTracks().forEach((track) => track.stop())
+      }
+    }
+
+    const durationMs = timeline.length * frameDelayMs * loops
+
+    return {
+      videoBlob,
+      videoMimeType,
+      videoUrl: videoBlob ? URL.createObjectURL(videoBlob) : null,
+      posterUrl,
+      durationMs,
+    }
+  } finally {
+    releaseCanvas(videoCanvas)
+    releaseCanvas(decorLayer)
   }
 }

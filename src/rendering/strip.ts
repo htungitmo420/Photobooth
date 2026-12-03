@@ -4,13 +4,20 @@ import { getLayoutSlots } from '../layoutGeometry'
 import { FILTERS } from '../presets'
 import type { BoothSession, FilterId } from '../types'
 
-interface FrameAnalysis {
+export interface FrameAnalysis {
   width: number
   height: number
   slots: ReturnType<typeof getLayoutSlots>
 }
 
+const MAX_FRAME_ANALYSIS_CACHE_ENTRIES = 64
 const frameAnalysisCache = new Map<string, Promise<FrameAnalysis | null>>()
+
+export function releaseCanvas(canvas: HTMLCanvasElement | null | undefined): void {
+  if (!canvas) return
+  canvas.width = 0
+  canvas.height = 0
+}
 
 export function loadImage(source: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -61,9 +68,15 @@ function paintBackground(context: CanvasRenderingContext2D, width: number, heigh
   context.fillRect(0, 0, width, height)
 }
 
-async function analyzeFrame(source: string, image: HTMLImageElement, expectedSlots: number) {
-  const cached = frameAnalysisCache.get(source)
-  if (cached) return cached
+export async function analyzeFrame(source: string, image: HTMLImageElement, expectedSlots: number) {
+  const cacheKey = `${source}::${expectedSlots}`
+  const cached = frameAnalysisCache.get(cacheKey)
+  if (cached) {
+    // Refresh LRU order.
+    frameAnalysisCache.delete(cacheKey)
+    frameAnalysisCache.set(cacheKey, cached)
+    return cached
+  }
   const analysis = Promise.resolve().then(() => {
     const ratio = Math.min(1, 420 / Math.max(image.naturalWidth, image.naturalHeight))
     const width = Math.max(1, Math.round(image.naturalWidth * ratio))
@@ -71,17 +84,23 @@ async function analyzeFrame(source: string, image: HTMLImageElement, expectedSlo
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
-    const context = canvas.getContext('2d', { willReadFrequently: true })
-    if (!context) return null
-    context.drawImage(image, 0, 0, width, height)
     try {
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      if (!context) return null
+      context.drawImage(image, 0, 0, width, height)
       const slots = detectTransparentSlots(context.getImageData(0, 0, width, height).data, width, height, expectedSlots)
       return slots.length === expectedSlots ? { width, height, slots } : null
     } catch {
       return null
+    } finally {
+      releaseCanvas(canvas)
     }
   })
-  frameAnalysisCache.set(source, analysis)
+  if (frameAnalysisCache.size >= MAX_FRAME_ANALYSIS_CACHE_ENTRIES) {
+    const oldestKey = frameAnalysisCache.keys().next().value
+    if (oldestKey !== undefined) frameAnalysisCache.delete(oldestKey)
+  }
+  frameAnalysisCache.set(cacheKey, analysis)
   return analysis
 }
 
