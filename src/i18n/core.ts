@@ -42,21 +42,25 @@ const ERROR_TRANSLATIONS: Record<string, { en: string; ru: string }> = {
     en: 'Unable to open camera. Check your browser permissions.',
     ru: 'Не удалось открыть камеру. Проверьте разрешения браузера.',
   },
-  'Chưa cấu hình máy chủ LiveGallery.': {
-    en: 'LiveGallery server is not configured.',
-    ru: 'Сервер LiveGallery не настроен.',
+  'Chưa cấu hình máy chủ ITMOment Gallery.': {
+    en: 'ITMOment Gallery server is not configured.',
+    ru: 'Сервер ITMOment Gallery не настроен.',
   },
-  'Địa chỉ máy chủ LiveGallery không hợp lệ.': {
-    en: 'Invalid LiveGallery server URL.',
-    ru: 'Некорректный адрес сервера LiveGallery.',
+  'Địa chỉ máy chủ ITMOment Gallery không hợp lệ.': {
+    en: 'Invalid ITMOment Gallery server URL.',
+    ru: 'Некорректный адрес сервера ITMOment Gallery.',
   },
-  'Không thể tạo album LiveGallery.': {
-    en: 'Could not create LiveGallery album.',
-    ru: 'Не удалось создать альбом LiveGallery.',
+  'Không thể kết nối máy chủ ITMOment Gallery. Hãy thử lại.': {
+    en: 'Could not reach the ITMOment Gallery server. Please try again.',
+    ru: 'Не удалось подключиться к серверу ITMOment Gallery. Попробуйте снова.',
   },
-  'Liên kết album LiveGallery không hợp lệ.': {
-    en: 'Invalid LiveGallery album link.',
-    ru: 'Некорректная ссылка на альбом LiveGallery.',
+  'Không thể tạo album ITMOment Gallery.': {
+    en: 'Could not create ITMOment Gallery album.',
+    ru: 'Не удалось создать альбом ITMOment Gallery.',
+  },
+  'Liên kết album ITMOment Gallery không hợp lệ.': {
+    en: 'Invalid ITMOment Gallery album link.',
+    ru: 'Некорректная ссылка на альбом ITMOment Gallery.',
   },
   'Phản hồi máy chủ lưu trữ không hợp lệ.': {
     en: 'Invalid storage server response.',
@@ -66,9 +70,9 @@ const ERROR_TRANSLATIONS: Record<string, { en: string; ru: string }> = {
     en: 'Uploading photos to storage failed. Please try again.',
     ru: 'Не удалось загрузить фото в хранилище. Попробуйте снова.',
   },
-  'Không thể hoàn tất tạo album LiveGallery. Hãy thử lại.': {
-    en: 'Could not finalize LiveGallery album. Please try again.',
-    ru: 'Не удалось завершить создание альбома LiveGallery. Попробуйте снова.',
+  'Không thể hoàn tất tạo album ITMOment Gallery. Hãy thử lại.': {
+    en: 'Could not finalize ITMOment Gallery album. Please try again.',
+    ru: 'Не удалось завершить создание альбома ITMOment Gallery. Попробуйте снова.',
   },
   'Bộ nhớ lưu trữ ảnh đã đạt giới hạn tối đa. Tạm ngừng nhận album mới.': {
     en: 'Photo storage has reached its capacity limit. New albums are temporarily paused.',

@@ -147,10 +147,10 @@ export function extractValidatedShare(payload: Partial<GalleryShare> & { error?:
   const shareCode = typeof payload.shareCode === 'string' ? payload.shareCode.trim() : ''
   const rawUrl = typeof payload.url === 'string' ? payload.url.trim() : ''
   if (!shareCode || !rawUrl) {
-    throw new Error(payload.error || 'Không thể tạo album LiveGallery.')
+    throw new Error(payload.error || 'Không thể tạo album ITMOment Gallery.')
   }
   if (!isSafeRemoteUrl(rawUrl)) {
-    throw new Error('Liên kết album LiveGallery không hợp lệ.')
+    throw new Error('Liên kết album ITMOment Gallery không hợp lệ.')
   }
   return { shareCode, url: rawUrl }
 }
@@ -220,7 +220,7 @@ export async function publishMultipart(params: {
   )
   const payload = await response.json().catch(() => ({})) as Partial<GalleryShare> & { error?: string }
   if (!response.ok) {
-    throw new Error(payload.error || 'Không thể tạo album LiveGallery.')
+    throw new Error(payload.error || 'Không thể tạo album ITMOment Gallery.')
   }
   return extractValidatedShare(payload)
 }

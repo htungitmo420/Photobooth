@@ -78,7 +78,7 @@ export function SetupScreen({
               ))}
             </div>
             <div className="specimen-footer">
-              <strong>KHOẢNH KHẮC</strong>
+              <strong>ITMOMENT</strong>
               <span>{layout.id === 'grid4' ? '2×2 · 35MM' : layout.id === 'polaroid' ? 'POLAROID · 01' : `35MM · ${padFrame(layout.slots)}F`}</span>
             </div>
           </div>

@@ -18,7 +18,7 @@ export function formatShareHost(url: string): string {
   try {
     return new URL(url).host
   } catch {
-    return 'LiveGallery'
+    return 'ITMOment Gallery'
   }
 }
 

@@ -196,7 +196,7 @@ function drawStaticDecorLayer(
     const captionSize = Math.max(18, width * 0.044)
     context.font = `700 ${captionSize}px system-ui, sans-serif`
     const footerY = height - height * (session.layout.kind === 'grid' ? 0.085 : 0.065)
-    const caption = session.caption.trim() || 'KHOẢNH KHẮC'
+    const caption = session.caption.trim() || 'ITMOMENT'
     context.fillText(
       caption.slice(0, 60),
       width / 2,

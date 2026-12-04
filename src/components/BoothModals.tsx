@@ -150,7 +150,7 @@ export function MotionPreviewModal({
       <div className="photo-review-card motion-review-card">
         <div className="photo-review-head">
           <div>
-            <p className="eyebrow">LiveGallery</p>
+            <p className="eyebrow">ITMOment Gallery</p>
             <h2 id="motion-review-title">{messages.modals.movingStripTitle}</h2>
           </div>
           <button type="button" autoFocus onClick={onClose} aria-label={messages.modals.closeMotionAria}><X size={18} aria-hidden="true" /></button>

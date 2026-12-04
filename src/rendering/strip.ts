@@ -169,7 +169,7 @@ export async function composeStrip(session: BoothSession, scale = 1) {
     const captionSize = Math.max(24, width * 0.044)
     context.font = `700 ${captionSize}px system-ui, sans-serif`
     const footerY = height - height * (session.layout.kind === 'grid' ? 0.085 : 0.065)
-    const caption = session.caption.trim() || 'KHOẢNH KHẮC'
+    const caption = session.caption.trim() || 'ITMOMENT'
     context.fillText(caption.slice(0, 60), width / 2, footerY - (session.showDate ? captionSize * 0.45 : 0), width * 0.82)
 
     if (session.showDate) {

@@ -316,7 +316,7 @@ export function EditorScreen({
             <section className="control-section caption-section">
               <h2>{messages.editor.captionTitle}</h2>
               <div className="caption-field">
-                <input aria-label={messages.editor.captionAria} value={caption} disabled={Boolean(frame.assetUrl)} maxLength={60} onChange={(event) => onChangeCaption(event.target.value)} placeholder="KHOẢNH KHẮC" />
+                <input aria-label={messages.editor.captionAria} value={caption} disabled={Boolean(frame.assetUrl)} maxLength={60} onChange={(event) => onChangeCaption(event.target.value)} placeholder="ITMOMENT" />
                 <span className="mono-value">{caption.length}/60</span>
               </div>
               <label className="check-line">

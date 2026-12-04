@@ -506,7 +506,7 @@ describe('publishGalleryAlbum', () => {
       endpoint: ENDPOINT,
       publishableKey: PUBLISHABLE_KEY,
       fetchFn: fetchMock,
-    })).rejects.toThrow('Liên kết album LiveGallery không hợp lệ.')
+    })).rejects.toThrow('Liên kết album ITMOment Gallery không hợp lệ.')
   })
 
   it('rejects unsafe putUrl from init before uploading and triggers best-effort abort', async () => {
@@ -613,7 +613,7 @@ describe('publishGalleryAlbum', () => {
       fetchFn: fetchMock,
       retryDelayMs: 0,
       requestTimeoutMs: 25,
-    })).rejects.toThrow('Không thể kết nối máy chủ LiveGallery')
+    })).rejects.toThrow('Không thể kết nối máy chủ ITMOment Gallery')
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

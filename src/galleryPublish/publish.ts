@@ -33,8 +33,8 @@ export async function publishGalleryAlbum(
   options: PublishGalleryOptions = {},
 ): Promise<GalleryShare> {
   const endpoint = getPublishEndpoint(options.endpoint)
-  if (!endpoint) throw new Error('Chưa cấu hình máy chủ LiveGallery.')
-  if (!isSafeRemoteUrl(endpoint)) throw new Error('Địa chỉ máy chủ LiveGallery không hợp lệ.')
+  if (!endpoint) throw new Error('Chưa cấu hình máy chủ ITMOment Gallery.')
+  if (!isSafeRemoteUrl(endpoint)) throw new Error('Địa chỉ máy chủ ITMOment Gallery không hợp lệ.')
 
   const fetchFn = options.fetchFn ?? globalThis.fetch
   const concurrency = options.concurrency ?? DEFAULT_UPLOAD_CONCURRENCY
@@ -80,7 +80,7 @@ export async function publishGalleryAlbum(
       maxAttempts: 2,
     })
   } catch {
-    throw new Error('Không thể kết nối máy chủ LiveGallery. Hãy thử lại.')
+    throw new Error('Không thể kết nối máy chủ ITMOment Gallery. Hãy thử lại.')
   }
 
   if (initResponse.status === 400 || initResponse.status === 415) {
@@ -98,7 +98,7 @@ export async function publishGalleryAlbum(
 
   const initPayload = await initResponse.json().catch(() => ({})) as InitResponsePayload
   if (!initResponse.ok) {
-    throw new Error(initPayload.error || 'Không thể tạo album LiveGallery.')
+    throw new Error(initPayload.error || 'Không thể tạo album ITMOment Gallery.')
   }
 
   if (initPayload.mode === 'multipart') {
@@ -115,7 +115,7 @@ export async function publishGalleryAlbum(
   }
 
   if (initPayload.mode !== 'r2-direct') {
-    throw new Error(initPayload.error || 'Không thể tạo album LiveGallery.')
+    throw new Error(initPayload.error || 'Không thể tạo album ITMOment Gallery.')
   }
 
   const albumId = typeof initPayload.albumId === 'string' ? initPayload.albumId.trim() : ''
@@ -195,12 +195,12 @@ export async function publishGalleryAlbum(
       storagePaths,
       fetchFn,
     })
-    throw new Error('Không thể hoàn tất tạo album LiveGallery. Hãy thử lại.')
+    throw new Error('Không thể hoàn tất tạo album ITMOment Gallery. Hãy thử lại.')
   }
 
   const completePayload = await completeResponse.json().catch(() => ({})) as Partial<GalleryShare> & { error?: string }
   if (!completeResponse.ok) {
-    throw new Error(completePayload.error || 'Không thể hoàn tất tạo album LiveGallery.')
+    throw new Error(completePayload.error || 'Không thể hoàn tất tạo album ITMOment Gallery.')
   }
   return extractValidatedShare(completePayload)
 }

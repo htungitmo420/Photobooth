@@ -33,7 +33,7 @@ describe('boothUtils', () => {
     expect(padFrame(1)).toBe('01')
     expect(padFrame(12)).toBe('12')
     expect(formatShareHost('https://photobooth-itmo.vercel.app/i/abc123')).toBe('photobooth-itmo.vercel.app')
-    expect(formatShareHost('not-a-url')).toBe('LiveGallery')
+    expect(formatShareHost('not-a-url')).toBe('ITMOment Gallery')
   })
 
   it('clamps and persists countdown preferences safely', () => {

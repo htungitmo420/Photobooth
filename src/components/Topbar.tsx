@@ -59,8 +59,8 @@ export function Topbar({ step, theme, onReset, onToggleTheme }: TopbarProps) {
       <button type="button" className="brand" onClick={onReset} aria-label={messages.topbar.brandAria}>
         <span className="brand-mark" aria-hidden="true"><CameraMark size={20} /></span>
         <span className="brand-text">
-          <strong>Khoảnh Khắc</strong>
-          <small>PHOTOBOOTH</small>
+          <strong>ITMOment</strong>
+          <small>BOOTH</small>
         </span>
       </button>
 
