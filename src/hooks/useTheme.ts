@@ -1,15 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type ThemeMode = 'dark' | 'light'
+export type ThemeMode = 'winter' | 'dark' | 'light'
 
 const THEME_STORAGE_KEY = 'khoanhkhac-theme'
+const THEME_CYCLE: readonly ThemeMode[] = ['winter', 'dark', 'light']
+const THEME_COLORS: Record<ThemeMode, string> = {
+  winter: '#15181e',
+  dark: '#11100f',
+  light: '#f3efe6',
+}
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'winter' || value === 'dark' || value === 'light'
+}
 
 function getSavedTheme(): ThemeMode {
   try {
-    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
+    const domTheme = document.documentElement.dataset.theme
+    if (isThemeMode(domTheme)) return domTheme
+    const stored = localStorage.getItem(THEME_STORAGE_KEY)
+    if (isThemeMode(stored)) return stored
   } catch {
-    return 'dark'
+    /* Theme storage is optional. */
   }
+  return 'winter'
 }
 
 export function useTheme(): [ThemeMode, () => void] {
@@ -18,7 +32,7 @@ export function useTheme(): [ThemeMode, () => void] {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f3efe6' : '#11100f')
+    if (meta) meta.setAttribute('content', THEME_COLORS[theme])
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme)
     } catch {
@@ -27,7 +41,10 @@ export function useTheme(): [ThemeMode, () => void] {
   }, [theme])
 
   const toggleTheme = useCallback(() => {
-    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+    setTheme((current) => {
+      const idx = THEME_CYCLE.indexOf(current)
+      return THEME_CYCLE[(idx + 1) % THEME_CYCLE.length]
+    })
   }, [])
 
   return [theme, toggleTheme]

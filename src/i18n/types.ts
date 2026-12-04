@@ -28,8 +28,10 @@ export interface BoothMessages {
     }
     privacyGallery: string
     privacyLocal: string
+    toWinter: string
     toLight: string
     toDark: string
+    winterShort: string
     lightShort: string
     darkShort: string
     dismissNoticeAria: string

@@ -21,6 +21,7 @@ import {
 import { CaptureScreen } from './components/CaptureScreen'
 import { EditorScreen } from './components/EditorScreen'
 import { SetupScreen } from './components/SetupScreen'
+import { SnowfallOverlay } from './components/SnowfallOverlay'
 import { NoticeStack, Topbar } from './components/Topbar'
 import { getFrameSize } from './frameSize'
 import { publishGalleryAlbum, type GalleryShare } from './galleryPublish'
@@ -743,6 +744,7 @@ function PhotoboothApp() {
 
   return (
     <div className="app-shell">
+      {theme === 'winter' && <SnowfallOverlay paused={capturing} />}
       <Topbar
         step={step}
         theme={theme}

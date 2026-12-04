@@ -1,4 +1,4 @@
-import { Check, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { Check, Moon, ShieldCheck, Snowflake, Sun } from 'lucide-react'
 import type { NoticeItem } from '../hooks/useNotices'
 import type { ThemeMode } from '../hooks/useTheme'
 import { LOCALE_OPTIONS } from '../i18n/core'
@@ -93,12 +93,22 @@ export function Topbar({ step, theme, onReset, onToggleTheme }: TopbarProps) {
           type="button"
           className="theme-toggle"
           onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? messages.topbar.toLight : messages.topbar.toDark}
-          aria-pressed={theme === 'light'}
-          title={theme === 'dark' ? messages.topbar.toLight : messages.topbar.toDark}
+          aria-label={theme === 'winter' ? messages.topbar.toDark : theme === 'dark' ? messages.topbar.toLight : messages.topbar.toWinter}
+          aria-pressed={theme === 'winter'}
+          title={theme === 'winter' ? messages.topbar.toDark : theme === 'dark' ? messages.topbar.toLight : messages.topbar.toWinter}
         >
-          {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          <span>{theme === 'dark' ? messages.topbar.lightShort : messages.topbar.darkShort}</span>
+          {theme === 'winter'
+            ? <Snowflake size={16} aria-hidden="true" />
+            : theme === 'dark'
+              ? <Moon size={16} aria-hidden="true" />
+              : <Sun size={16} aria-hidden="true" />}
+          <span>
+            {theme === 'winter'
+              ? messages.topbar.winterShort
+              : theme === 'dark'
+                ? messages.topbar.darkShort
+                : messages.topbar.lightShort}
+          </span>
         </button>
       </div>
     </header>
