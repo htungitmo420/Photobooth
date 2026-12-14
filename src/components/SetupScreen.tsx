@@ -1,13 +1,15 @@
-import { Camera, Check, ChevronDown, Volume2, VolumeX, X, Zap } from 'lucide-react'
+import { Camera, Check, ChevronDown, Images, Volume2, VolumeX, X, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocale } from '../i18n/useLocale'
 import { clampCountdown, padFrame } from '../lib/boothUtils'
+import { isModifiedClick, preconnectSuiteOrigin } from '../lib/suiteLinks'
 import { LAYOUTS } from '../presets'
 import type { BoothLayout, FlashMode } from '../types'
 import { ViewfinderBrackets } from './Topbar'
 
 interface SetupScreenProps {
   layout: BoothLayout
+  galleryUrl: string
   countdownSeconds: number
   sound: boolean
   flashMode: FlashMode
@@ -16,10 +18,12 @@ interface SetupScreenProps {
   onToggleSound: () => void
   onSelectFlashMode: (mode: FlashMode) => void
   onStartCamera: () => void
+  onSwitchToGallery: () => void
 }
 
 export function SetupScreen({
   layout,
+  galleryUrl,
   countdownSeconds,
   sound,
   flashMode,
@@ -28,6 +32,7 @@ export function SetupScreen({
   onToggleSound,
   onSelectFlashMode,
   onStartCamera,
+  onSwitchToGallery,
 }: SetupScreenProps) {
   const { messages } = useLocale()
   const [layoutPickerOpen, setLayoutPickerOpen] = useState(false)
@@ -230,6 +235,20 @@ export function SetupScreen({
           <span>{messages.setup.startCamera}</span>
         </button>
         <p className="permission-copy">{messages.setup.permissionCopy}</p>
+        <a
+          className="setup-gallery-link"
+          href={galleryUrl}
+          onClick={(event) => {
+            if (isModifiedClick(event)) return
+            event.preventDefault()
+            onSwitchToGallery()
+          }}
+          onFocus={() => preconnectSuiteOrigin(galleryUrl)}
+          onPointerEnter={() => preconnectSuiteOrigin(galleryUrl)}
+        >
+          <Images size={15} aria-hidden="true" />
+          <span>{messages.setup.openGalleryHint}</span>
+        </a>
       </div>
     </section>
   )

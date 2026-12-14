@@ -14,6 +14,7 @@ import {
 import type { CameraTransform } from '../cameraGeometry'
 import type { ZoomMode } from '../cameraSource'
 import type { useCamera } from '../hooks/useCamera'
+import { useGestureShutter } from '../hooks/useGestureShutter'
 import { localizeBoothError } from '../i18n/core'
 import { useLocale } from '../i18n/useLocale'
 import { padFrame } from '../lib/boothUtils'
@@ -34,6 +35,7 @@ interface CaptureScreenProps {
   paused: boolean
   mirror: boolean
   showGrid: boolean
+  gestureShutter: boolean
   screenFlash: boolean
   flashMode: FlashMode
   motionPhase: 'idle' | 'countdown' | 'recording' | 'encoding'
@@ -41,6 +43,7 @@ interface CaptureScreenProps {
   cameraTransform: CameraTransform
   onToggleMirror: () => void
   onToggleGrid: () => void
+  onToggleGestureShutter: () => void
   onStartCapture: () => void
   onTogglePause: () => void
   onCancelCapture: () => void
@@ -63,6 +66,7 @@ export function CaptureScreen({
   paused,
   mirror,
   showGrid,
+  gestureShutter,
   screenFlash,
   flashMode,
   motionPhase,
@@ -70,6 +74,7 @@ export function CaptureScreen({
   cameraTransform,
   onToggleMirror,
   onToggleGrid,
+  onToggleGestureShutter,
   onStartCapture,
   onTogglePause,
   onCancelCapture,
@@ -81,6 +86,14 @@ export function CaptureScreen({
 }: CaptureScreenProps) {
   const { locale, messages } = useLocale()
   const layoutName = messages.layouts[layout.id].name
+  const gesture = useGestureShutter({
+    videoRef: camera.videoRef,
+    enabled: gestureShutter,
+    active: camera.active,
+    capturing,
+    paused,
+    onTrigger: onStartCapture,
+  })
 
   return (
     <section className="capture-layout">
@@ -149,6 +162,28 @@ export function CaptureScreen({
               ? `${camera.resolution.width}×${camera.resolution.height}`
               : `${layout.width}×${layout.height}`}
           </div>
+          {gestureShutter && camera.active && !capturing && !paused && countdown === null && (
+            <div
+              className={`gesture-hud ${gesture.holding ? 'holding' : ''} ${gesture.status === 'error' ? 'error' : ''}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className="gesture-hud__text">
+                {gesture.status === 'loading'
+                  ? messages.capture.gestureLoading
+                  : gesture.status === 'error'
+                    ? messages.capture.gestureUnavailable
+                    : gesture.holding
+                      ? messages.capture.gestureHolding
+                      : messages.capture.gestureReadyHint}
+              </span>
+              {gesture.holding && (
+                <span className="gesture-hud__bar" aria-hidden="true">
+                  <i style={{ width: `${Math.round(gesture.progress * 100)}%` }} />
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="camera-actions">
@@ -179,6 +214,18 @@ export function CaptureScreen({
             )
             : <span className="device-zoom-hint"><ZoomIn size={15} aria-hidden="true" /> {messages.capture.deviceZoomHint}</span>}
           <div className="camera-tools__right">
+            <button
+              type="button"
+              className={`grid-toggle ${gestureShutter ? 'selected' : ''}`}
+              aria-pressed={gestureShutter}
+              aria-label={messages.capture.gestureToggleAria}
+              title={messages.capture.gestureToggleAria}
+              onClick={onToggleGestureShutter}
+              disabled={capturing}
+            >
+              <span aria-hidden="true">✌️</span>
+              <span>{messages.capture.gestureLabel}</span>
+            </button>
             <button
               type="button"
               className={`grid-toggle ${showGrid ? 'selected' : ''}`}

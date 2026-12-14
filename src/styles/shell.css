@@ -1,12 +1,30 @@
 /* Unified Studio Topbar */
+@view-transition {
+  navigation: auto;
+}
+
 .topbar {
   min-height: 64px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 20px;
+  gap: 24px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 20px;
+}
+.topbar-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  justify-self: start;
+}
+.topbar-divider {
+  color: var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 400;
+  user-select: none;
 }
 
 .brand {
@@ -127,17 +145,177 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  justify-self: end;
+  gap: 10px;
 }
-.privacy-note {
+
+/* Architectural 35mm Dual-Mode Switcher (Booth ⇄ Gallery) */
+.suite-dial {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.suite-dial__thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  pointer-events: none;
+  transform: translateX(0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-theme='light'] .suite-dial {
+  background: var(--surface-2);
+}
+:root[data-theme='light'] .suite-dial__thumb {
+  background: var(--surface);
+}
+.suite-dial[data-active='gallery'] .suite-dial__thumb {
+  transform: translateX(100%);
+}
+.suite-dial__item {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 500;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 66px;
+  padding: 0 11px;
+  border-radius: calc(var(--radius-sm) - 2px);
   color: var(--muted);
-  padding-right: 12px;
-  border-right: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  transition: color 180ms ease;
+}
+.suite-dial__item:hover:not(.is-active) {
+  color: var(--ink);
+}
+.suite-dial__item.is-active {
+  color: var(--ink);
+  font-weight: 700;
+}
+.suite-dial__item.is-active::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+/* Smooth Darkroom Shutter Veil for Cross-App Navigation */
+@keyframes suite-veil-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes suite-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes suite-bar-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+.suite-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+.suite-veil--leaving {
+  animation: suite-veil-in 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.suite-veil--arriving {
+  animation: suite-veil-out 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  pointer-events: none;
+}
+.suite-veil__frame {
+  position: relative;
+  min-width: 224px;
+  padding: 28px 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.suite-veil__mark {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.suite-veil__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.suite-veil__subtitle {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.suite-veil__bar {
+  display: block;
+  width: 112px;
+  height: 2px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.suite-veil__bar i {
+  display: block;
+  width: 46%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: suite-bar-sweep 900ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 .theme-toggle {
   min-height: 40px;

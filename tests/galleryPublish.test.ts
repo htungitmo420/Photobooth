@@ -652,6 +652,9 @@ describe('Vercel deployment & CSP configuration integrity', () => {
 
     const csp = headerMap.get('Content-Security-Policy') ?? ''
     expect(csp).toContain(`'${expectedHash}'`)
+    expect(csp).toContain("'wasm-unsafe-eval'")
+    expect(csp).toContain('https://cdn.jsdelivr.net')
+    expect(csp).toContain('https://storage.googleapis.com')
     expect(csp).toContain('https://*.supabase.co')
     expect(csp).toContain('https://*.r2.cloudflarestorage.com')
     expect(csp).toContain('https://fonts.googleapis.com')

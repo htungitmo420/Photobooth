@@ -5,9 +5,11 @@ import {
   formatShareHost,
   getSavedCameraGrid,
   getSavedCountdown,
+  getSavedGestureShutter,
   padFrame,
   saveCameraGrid,
   saveCountdown,
+  saveGestureShutter,
 } from '../src/lib/boothUtils'
 
 function createMemoryStorage(): Storage {
@@ -57,6 +59,14 @@ describe('boothUtils', () => {
     expect(getSavedCameraGrid()).toBe(false)
     saveCameraGrid(true)
     expect(getSavedCameraGrid()).toBe(true)
+  })
+
+  it('defaults hands-free gesture shutter to enabled and persists toggle preference', () => {
+    expect(getSavedGestureShutter()).toBe(true)
+    saveGestureShutter(false)
+    expect(getSavedGestureShutter()).toBe(false)
+    saveGestureShutter(true)
+    expect(getSavedGestureShutter()).toBe(true)
   })
 
   it('creates fresh default collage settings', () => {

@@ -8,6 +8,7 @@ export const COLLAGE_BACKGROUNDS = ['#5a3822', '#171717', '#f4e7d3', '#d98282', 
 
 const COUNTDOWN_STORAGE_KEY = 'photobooth-countdown'
 const CAMERA_GRID_STORAGE_KEY = 'photobooth-camera-grid'
+const GESTURE_SHUTTER_STORAGE_KEY = 'photobooth-gesture-shutter'
 
 export const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
@@ -62,6 +63,24 @@ export function getSavedCameraGrid(): boolean {
 export function saveCameraGrid(enabled: boolean): void {
   try {
     localStorage.setItem(CAMERA_GRID_STORAGE_KEY, enabled ? 'true' : 'false')
+  } catch {
+    /* Preference storage is optional. */
+  }
+}
+
+export function getSavedGestureShutter(): boolean {
+  try {
+    const saved = localStorage.getItem(GESTURE_SHUTTER_STORAGE_KEY)
+    if (saved === null) return true
+    return saved !== 'false'
+  } catch {
+    return true
+  }
+}
+
+export function saveGestureShutter(enabled: boolean): void {
+  try {
+    localStorage.setItem(GESTURE_SHUTTER_STORAGE_KEY, enabled ? 'true' : 'false')
   } catch {
     /* Preference storage is optional. */
   }

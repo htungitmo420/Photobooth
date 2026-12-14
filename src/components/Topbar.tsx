@@ -1,11 +1,12 @@
-import { Check, Moon, ShieldCheck, Snowflake, Sun } from 'lucide-react'
+import { Check, Moon, Snowflake, Sun } from 'lucide-react'
 import type { NoticeItem } from '../hooks/useNotices'
 import type { ThemeMode } from '../hooks/useTheme'
 import { LOCALE_OPTIONS } from '../i18n/core'
 import { useLocale } from '../i18n/useLocale'
 import type { AppStep } from '../types'
+import { SuiteModeDial } from './SuiteSwitcher'
 
-function CameraMark({ size = 20 }: { size?: number }) {
+export function CameraMark({ size = 20 }: { size?: number }) {
   return (
     <svg aria-hidden="true" className="camera-mark" height={size} viewBox="0 0 32 32" width={size}>
       <rect height="20" rx="2" width="26" x="3" y="7" />
@@ -41,12 +42,26 @@ export function LanguageSwitch() {
 interface TopbarProps {
   step: AppStep
   theme: ThemeMode
+  galleryUrl: string
+  switchingToGallery: boolean
+  arrivedFromGallery: boolean
   onReset: () => void
   onToggleTheme: () => void
+  onSwitchToGallery: () => void
 }
 
-export function Topbar({ step, theme, onReset, onToggleTheme }: TopbarProps) {
+export function Topbar({
+  step,
+  theme,
+  galleryUrl,
+  switchingToGallery,
+  arrivedFromGallery,
+  onReset,
+  onToggleTheme,
+  onSwitchToGallery,
+}: TopbarProps) {
   const { messages } = useLocale()
+  const protectSession = step !== 'setup'
   const stepItems = [
     ['setup', '01', messages.topbar.steps.setup],
     ['capture', '02', messages.topbar.steps.capture],
@@ -56,13 +71,25 @@ export function Topbar({ step, theme, onReset, onToggleTheme }: TopbarProps) {
 
   return (
     <header className="topbar">
-      <button type="button" className="brand" onClick={onReset} aria-label={messages.topbar.brandAria}>
-        <span className="brand-mark" aria-hidden="true"><CameraMark size={20} /></span>
-        <span className="brand-text">
-          <strong>ITMOment</strong>
-          <small>BOOTH</small>
-        </span>
-      </button>
+      <div className="topbar-brand-group">
+        <button type="button" className="brand brand--suite" onClick={onReset} aria-label={messages.topbar.brandAria}>
+          <span className="brand-mark" aria-hidden="true"><CameraMark size={20} /></span>
+          <span className="brand-text">
+            <strong>ITMOment</strong>
+          </span>
+        </button>
+
+        <span className="topbar-divider" aria-hidden="true">/</span>
+
+        <SuiteModeDial
+          arrivedFromGallery={arrivedFromGallery}
+          galleryUrl={galleryUrl}
+          hideOnMobile={step === 'capture'}
+          onSwitchToGallery={onSwitchToGallery}
+          protectSession={protectSession}
+          switching={switchingToGallery}
+        />
+      </div>
 
       <nav className="step-rail" aria-label={messages.topbar.progressAria}>
         {stepItems.map(([value, number, label], index) => {
@@ -84,10 +111,6 @@ export function Topbar({ step, theme, onReset, onToggleTheme }: TopbarProps) {
       </nav>
 
       <div className="topbar-right">
-        <div className="privacy-note">
-          <ShieldCheck size={15} aria-hidden="true" />
-          <span>{messages.topbar.privacyGallery}</span>
-        </div>
         <LanguageSwitch />
         <button
           type="button"

@@ -22,6 +22,7 @@ import { CaptureScreen } from './components/CaptureScreen'
 import { EditorScreen } from './components/EditorScreen'
 import { SetupScreen } from './components/SetupScreen'
 import { SnowfallOverlay } from './components/SnowfallOverlay'
+import { SuiteTransitionVeil } from './components/SuiteSwitcher'
 import { NoticeStack, Topbar } from './components/Topbar'
 import { getFrameSize } from './frameSize'
 import { publishGalleryAlbum, type GalleryShare } from './galleryPublish'
@@ -33,13 +34,22 @@ import { LocaleProvider } from './i18n/LocaleContext'
 import { appendLocaleParam, localizeBoothError } from './i18n/core'
 import { useLocale } from './i18n/useLocale'
 import {
+  buildGalleryAppUrl,
+  consumeSuiteArrival,
+  preconnectSuiteOrigin,
+  prefersReducedMotion,
+  SUITE_TRANSITION_MS,
+} from './lib/suiteLinks'
+import {
   createDefaultCollageSettings,
   getSavedCameraGrid,
   getSavedCountdown,
+  getSavedGestureShutter,
   makeId,
   playTone,
   saveCameraGrid,
   saveCountdown,
+  saveGestureShutter,
   wait,
 } from './lib/boothUtils'
 import type { LocalBackground } from './lib/localBackgrounds'
@@ -79,6 +89,12 @@ import type {
 function PhotoboothApp() {
   const { locale, messages } = useLocale()
   const [theme, toggleTheme] = useTheme()
+  const [arrivedFromGallery] = useState(() => consumeSuiteArrival('gallery'))
+  const [veilMode, setVeilMode] = useState<'idle' | 'leaving' | 'arriving'>(() =>
+    arrivedFromGallery ? 'arriving' : 'idle',
+  )
+  const switchTimerRef = useRef<number | null>(null)
+  const galleryUrl = buildGalleryAppUrl({ locale, theme, from: 'booth' })
   const { notices, setNotice, dismissNotice } = useNotices()
   const [step, setStep] = useState<AppStep>('setup')
   const [layout, setLayout] = useState(LAYOUTS[1])
@@ -92,6 +108,7 @@ function PhotoboothApp() {
   const [paused, setPaused] = useState(false)
   const [mirror, setMirror] = useState(true)
   const [showGrid, setShowGrid] = useState(getSavedCameraGrid)
+  const [gestureShutter, setGestureShutter] = useState(getSavedGestureShutter)
   const [sound, setSound] = useState(false)
   const [screenFlash, setScreenFlash] = useState(false)
   const [flashMode, setFlashMode] = useState<FlashMode>('auto')
@@ -149,6 +166,56 @@ function PhotoboothApp() {
   useEffect(() => {
     saveCameraGrid(showGrid)
   }, [showGrid])
+
+  useEffect(() => {
+    saveGestureShutter(gestureShutter)
+  }, [gestureShutter])
+
+  useEffect(() => {
+    const onPageShow = () => {
+      if (switchTimerRef.current !== null) {
+        window.clearTimeout(switchTimerRef.current)
+        switchTimerRef.current = null
+      }
+      setVeilMode((current) => (current === 'leaving' ? 'idle' : current))
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
+
+  useEffect(() => {
+    if (veilMode !== 'arriving') return
+    const timer = window.setTimeout(() => setVeilMode('idle'), 300)
+    return () => window.clearTimeout(timer)
+  }, [veilMode])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => preconnectSuiteOrigin(galleryUrl), 1200)
+    return () => window.clearTimeout(timer)
+  }, [galleryUrl])
+
+  useEffect(
+    () => () => {
+      if (switchTimerRef.current !== null) {
+        window.clearTimeout(switchTimerRef.current)
+      }
+    },
+    [],
+  )
+
+  const switchToGallery = useCallback(() => {
+    if (veilMode === 'leaving') return
+    preconnectSuiteOrigin(galleryUrl)
+    if (prefersReducedMotion()) {
+      window.location.assign(galleryUrl)
+      return
+    }
+    setVeilMode('leaving')
+    switchTimerRef.current = window.setTimeout(() => {
+      switchTimerRef.current = null
+      window.location.assign(galleryUrl)
+    }, SUITE_TRANSITION_MS)
+  }, [galleryUrl, veilMode])
 
   useEffect(() => {
     if (camera.facing === 'environment') setMirror(false)
@@ -755,8 +822,12 @@ function PhotoboothApp() {
       <Topbar
         step={step}
         theme={theme}
+        galleryUrl={galleryUrl}
+        switchingToGallery={veilMode === 'leaving'}
+        arrivedFromGallery={arrivedFromGallery}
         onReset={reset}
         onToggleTheme={toggleTheme}
+        onSwitchToGallery={switchToGallery}
       />
 
       <NoticeStack notices={notices} onDismiss={dismissNotice} />
@@ -765,6 +836,7 @@ function PhotoboothApp() {
         {step === 'setup' && (
           <SetupScreen
             layout={layout}
+            galleryUrl={galleryUrl}
             countdownSeconds={countdownSeconds}
             sound={sound}
             flashMode={flashMode}
@@ -773,6 +845,7 @@ function PhotoboothApp() {
             onToggleSound={() => setSound((value) => !value)}
             onSelectFlashMode={setFlashMode}
             onStartCamera={() => void enterCamera()}
+            onSwitchToGallery={switchToGallery}
           />
         )}
 
@@ -789,6 +862,7 @@ function PhotoboothApp() {
             paused={paused}
             mirror={mirror}
             showGrid={showGrid}
+            gestureShutter={gestureShutter}
             screenFlash={screenFlash}
             flashMode={flashMode}
             motionPhase={motionPhase}
@@ -796,6 +870,7 @@ function PhotoboothApp() {
             cameraTransform={cameraTransform}
             onToggleMirror={() => setMirror((value) => !value)}
             onToggleGrid={() => setShowGrid((value) => !value)}
+            onToggleGestureShutter={() => setGestureShutter((value) => !value)}
             onStartCapture={() => void startCapture()}
             onTogglePause={togglePause}
             onCancelCapture={cancelCapture}
@@ -937,6 +1012,8 @@ function PhotoboothApp() {
           onClose={() => setManualSave(null)}
         />
       )}
+
+      <SuiteTransitionVeil mode={veilMode} />
     </div>
   )
 }

@@ -28,6 +28,12 @@ export interface BoothMessages {
     }
     privacyGallery: string
     privacyLocal: string
+    suiteNavAria: string
+    boothModeLabel: string
+    galleryModeLabel: string
+    openGalleryAria: string
+    openGalleryNewTabAria: string
+    switchingToGallery: string
     toWinter: string
     toLight: string
     toDark: string
@@ -75,6 +81,7 @@ export interface BoothMessages {
     flashModes: Record<FlashMode, string>
     startCamera: string
     permissionCopy: string
+    openGalleryHint: string
   }
   capture: {
     openingCamera: string
@@ -96,6 +103,12 @@ export interface BoothMessages {
     deviceZoomHint: string
     gridToggleAria: string
     gridLabel: string
+    gestureToggleAria: string
+    gestureLabel: string
+    gestureLoading: string
+    gestureReadyHint: string
+    gestureHolding: string
+    gestureUnavailable: string
     flashGroupAria: string
     flashShort: Record<FlashMode, string>
     cancelCapture: string
