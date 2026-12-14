@@ -108,6 +108,8 @@ export const ruMessages: BoothMessages = {
     switchCameraAria: 'Сменить камеру',
     zoomAria: 'Зум камеры',
     deviceZoomHint: 'Используйте зум на самой камере',
+    gridToggleAria: 'Включить или скрыть сетку 3×3',
+    gridLabel: '3×3',
     flashGroupAria: 'Режим вспышки',
     flashShort: { off: 'Выкл', auto: 'Авто', on: 'Вкл' },
     cancelCapture: 'Отменить серию',

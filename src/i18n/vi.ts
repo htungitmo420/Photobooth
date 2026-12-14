@@ -108,6 +108,8 @@ export const viMessages: BoothMessages = {
     switchCameraAria: 'Đổi camera',
     zoomAria: 'Zoom camera',
     deviceZoomHint: 'Zoom trực tiếp trên máy ảnh',
+    gridToggleAria: 'Bật hoặc tắt lưới căn khung 3×3',
+    gridLabel: '3×3',
     flashGroupAria: 'Đèn flash',
     flashShort: { off: 'Tắt', auto: 'Auto', on: 'Bật' },
     cancelCapture: 'Hủy chuỗi chụp',

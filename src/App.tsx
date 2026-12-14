@@ -34,9 +34,11 @@ import { appendLocaleParam, localizeBoothError } from './i18n/core'
 import { useLocale } from './i18n/useLocale'
 import {
   createDefaultCollageSettings,
+  getSavedCameraGrid,
   getSavedCountdown,
   makeId,
   playTone,
+  saveCameraGrid,
   saveCountdown,
   wait,
 } from './lib/boothUtils'
@@ -89,6 +91,7 @@ function PhotoboothApp() {
   const [capturing, setCapturing] = useState(false)
   const [paused, setPaused] = useState(false)
   const [mirror, setMirror] = useState(true)
+  const [showGrid, setShowGrid] = useState(getSavedCameraGrid)
   const [sound, setSound] = useState(false)
   const [screenFlash, setScreenFlash] = useState(false)
   const [flashMode, setFlashMode] = useState<FlashMode>('auto')
@@ -142,6 +145,10 @@ function PhotoboothApp() {
   useEffect(() => {
     saveCountdown(countdownSeconds)
   }, [countdownSeconds])
+
+  useEffect(() => {
+    saveCameraGrid(showGrid)
+  }, [showGrid])
 
   useEffect(() => {
     if (camera.facing === 'environment') setMirror(false)
@@ -781,12 +788,14 @@ function PhotoboothApp() {
             capturing={capturing}
             paused={paused}
             mirror={mirror}
+            showGrid={showGrid}
             screenFlash={screenFlash}
             flashMode={flashMode}
             motionPhase={motionPhase}
             zoomMode={zoomMode}
             cameraTransform={cameraTransform}
             onToggleMirror={() => setMirror((value) => !value)}
+            onToggleGrid={() => setShowGrid((value) => !value)}
             onStartCapture={() => void startCapture()}
             onTogglePause={togglePause}
             onCancelCapture={cancelCapture}

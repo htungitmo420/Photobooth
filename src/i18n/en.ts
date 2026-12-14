@@ -108,6 +108,8 @@ export const enMessages: BoothMessages = {
     switchCameraAria: 'Switch camera',
     zoomAria: 'Camera zoom',
     deviceZoomHint: 'Use your camera lens zoom',
+    gridToggleAria: 'Toggle 3×3 composition grid',
+    gridLabel: '3×3',
     flashGroupAria: 'Flash mode',
     flashShort: { off: 'Off', auto: 'Auto', on: 'On' },
     cancelCapture: 'Cancel sequence',

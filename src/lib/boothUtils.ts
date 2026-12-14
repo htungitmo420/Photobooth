@@ -7,6 +7,7 @@ import {
 export const COLLAGE_BACKGROUNDS = ['#5a3822', '#171717', '#f4e7d3', '#d98282', '#6c7c63', '#596b8d', '#f7f2ea']
 
 const COUNTDOWN_STORAGE_KEY = 'photobooth-countdown'
+const CAMERA_GRID_STORAGE_KEY = 'photobooth-camera-grid'
 
 export const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
@@ -43,6 +44,24 @@ export function getSavedCountdown(): number {
 export function saveCountdown(seconds: number): void {
   try {
     localStorage.setItem(COUNTDOWN_STORAGE_KEY, String(seconds))
+  } catch {
+    /* Preference storage is optional. */
+  }
+}
+
+export function getSavedCameraGrid(): boolean {
+  try {
+    const saved = localStorage.getItem(CAMERA_GRID_STORAGE_KEY)
+    if (saved === null) return true
+    return saved !== 'false'
+  } catch {
+    return true
+  }
+}
+
+export function saveCameraGrid(enabled: boolean): void {
+  try {
+    localStorage.setItem(CAMERA_GRID_STORAGE_KEY, enabled ? 'true' : 'false')
   } catch {
     /* Preference storage is optional. */
   }

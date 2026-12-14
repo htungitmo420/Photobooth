@@ -3,8 +3,10 @@ import {
   clampCountdown,
   createDefaultCollageSettings,
   formatShareHost,
+  getSavedCameraGrid,
   getSavedCountdown,
   padFrame,
+  saveCameraGrid,
   saveCountdown,
 } from '../src/lib/boothUtils'
 
@@ -47,6 +49,14 @@ describe('boothUtils', () => {
 
     localStorage.setItem('photobooth-countdown', '999')
     expect(getSavedCountdown()).toBe(30)
+  })
+
+  it('defaults camera 3x3 grid to enabled and persists toggle preference', () => {
+    expect(getSavedCameraGrid()).toBe(true)
+    saveCameraGrid(false)
+    expect(getSavedCameraGrid()).toBe(false)
+    saveCameraGrid(true)
+    expect(getSavedCameraGrid()).toBe(true)
   })
 
   it('creates fresh default collage settings', () => {

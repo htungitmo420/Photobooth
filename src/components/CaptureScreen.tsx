@@ -2,6 +2,7 @@ import {
   Camera,
   ChevronLeft,
   FlipHorizontal2,
+  Grid3x3,
   Image as ImageIcon,
   LoaderCircle,
   Pause,
@@ -32,12 +33,14 @@ interface CaptureScreenProps {
   capturing: boolean
   paused: boolean
   mirror: boolean
+  showGrid: boolean
   screenFlash: boolean
   flashMode: FlashMode
   motionPhase: 'idle' | 'countdown' | 'recording' | 'encoding'
   zoomMode: ZoomMode
   cameraTransform: CameraTransform
   onToggleMirror: () => void
+  onToggleGrid: () => void
   onStartCapture: () => void
   onTogglePause: () => void
   onCancelCapture: () => void
@@ -59,12 +62,14 @@ export function CaptureScreen({
   capturing,
   paused,
   mirror,
+  showGrid,
   screenFlash,
   flashMode,
   motionPhase,
   zoomMode,
   cameraTransform,
   onToggleMirror,
+  onToggleGrid,
   onStartCapture,
   onTogglePause,
   onCancelCapture,
@@ -91,6 +96,14 @@ export function CaptureScreen({
               transform: `${mirror ? 'scaleX(-1) ' : ''}scale(${zoomMode === 'web' ? cameraTransform.zoom : 1}) translate(${zoomMode === 'web' ? -cameraTransform.offsetX * 8 : 0}%, ${zoomMode === 'web' ? -cameraTransform.offsetY * 8 : 0}%)`,
             }}
           />
+          {showGrid && camera.active && (
+            <div className="camera-grid" aria-hidden="true">
+              <span className="camera-grid__line camera-grid__line--v1" />
+              <span className="camera-grid__line camera-grid__line--v2" />
+              <span className="camera-grid__line camera-grid__line--h1" />
+              <span className="camera-grid__line camera-grid__line--h2" />
+            </div>
+          )}
           {!camera.active && (
             <div className="camera-placeholder">
               {camera.loading ? <LoaderCircle className="spin" aria-hidden="true" /> : <Camera aria-hidden="true" />}
@@ -165,12 +178,25 @@ export function CaptureScreen({
               </label>
             )
             : <span className="device-zoom-hint"><ZoomIn size={15} aria-hidden="true" /> {messages.capture.deviceZoomHint}</span>}
-          <div className="flash-modes" role="group" aria-label={messages.capture.flashGroupAria}>
-            {(['off', 'auto', 'on'] as FlashMode[]).map((mode) => (
-              <button key={mode} type="button" className={flashMode === mode ? 'selected' : ''} aria-pressed={flashMode === mode} onClick={() => onSelectFlashMode(mode)} disabled={capturing}>
-                {messages.capture.flashShort[mode]}
-              </button>
-            ))}
+          <div className="camera-tools__right">
+            <button
+              type="button"
+              className={`grid-toggle ${showGrid ? 'selected' : ''}`}
+              aria-pressed={showGrid}
+              aria-label={messages.capture.gridToggleAria}
+              title={messages.capture.gridToggleAria}
+              onClick={onToggleGrid}
+            >
+              <Grid3x3 size={14} aria-hidden="true" />
+              <span>{messages.capture.gridLabel}</span>
+            </button>
+            <div className="flash-modes" role="group" aria-label={messages.capture.flashGroupAria}>
+              {(['off', 'auto', 'on'] as FlashMode[]).map((mode) => (
+                <button key={mode} type="button" className={flashMode === mode ? 'selected' : ''} aria-pressed={flashMode === mode} onClick={() => onSelectFlashMode(mode)} disabled={capturing}>
+                  {messages.capture.flashShort[mode]}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         {capturing && <button type="button" className="cancel-button" onClick={onCancelCapture}>{messages.capture.cancelCapture}</button>}

@@ -380,7 +380,9 @@
   .camera-stage { min-height: 0; }
   .camera-actions { height: 84px; gap: 26px; }
   .camera-tools { flex-direction: column; align-items: stretch; }
-  .flash-modes { width: 100%; }
+  .camera-tools__right { width: 100%; }
+  .grid-toggle { min-height: 44px; flex-shrink: 0; }
+  .flash-modes { flex: 1; width: auto; }
   .flash-modes button { flex: 1; min-height: 44px; }
 
   .selection-heading { align-items: flex-start; flex-direction: column; gap: 14px; }

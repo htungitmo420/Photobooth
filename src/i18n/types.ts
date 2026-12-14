@@ -94,6 +94,8 @@ export interface BoothMessages {
     switchCameraAria: string
     zoomAria: string
     deviceZoomHint: string
+    gridToggleAria: string
+    gridLabel: string
     flashGroupAria: string
     flashShort: Record<FlashMode, string>
     cancelCapture: string
