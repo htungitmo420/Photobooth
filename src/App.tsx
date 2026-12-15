@@ -33,6 +33,7 @@ import { useTheme } from './hooks/useTheme'
 import { LocaleProvider } from './i18n/LocaleContext'
 import { appendLocaleParam, localizeBoothError } from './i18n/core'
 import { useLocale } from './i18n/useLocale'
+import { trackBoothEvent } from './lib/analytics'
 import {
   buildGalleryAppUrl,
   consumeSuiteArrival,
@@ -747,6 +748,16 @@ function PhotoboothApp() {
       const outcome = editorPanelTab === 'background'
         ? await downloadCollage(session, collageSettings, format)
         : await downloadStrip(session, format)
+      if (outcome.status !== 'cancelled') {
+        trackBoothEvent({
+          eventType: 'booth_download',
+          frameId: frame.id,
+          frameName: frame.name,
+          layoutId: layout.id,
+          filterId: filter,
+          locale,
+        })
+      }
       applySaveOutcome(outcome, 'image')
     } catch (error) {
       setNotice(error instanceof Error ? localizeBoothError(error.message, locale) : messages.notices.exportFailed)
@@ -799,6 +810,15 @@ function PhotoboothApp() {
       setGalleryShare({ ...share, url: localizedShareUrl, qrDataUrl })
       setGalleryShareOpen(true)
       setNotice(messages.notices.galleryReady)
+      trackBoothEvent({
+        eventType: 'album_publish',
+        shareCode: share.shareCode,
+        frameId: frame.id,
+        frameName: frame.name,
+        layoutId: layout.id,
+        filterId: filter,
+        locale,
+      })
     } catch (error) {
       setNotice(error instanceof Error ? localizeBoothError(error.message, locale) : messages.notices.galleryFailed)
     } finally {
